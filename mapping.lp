@@ -90,8 +90,8 @@ builtin "LET" ≔ LET;
 builtin "LET_def" ≔ LET_def;
 builtin "LET_END" ≔ LET_END;
 builtin "LET_END_def" ≔ LET_END_def;
-builtin "HolLightLean.hol_up_real_terms.MEASURE" ≔ MEASURE;
-builtin "HolLightLean.hol_up_real_terms.MEASURE_def" ≔ MEASURE_def;
+builtin "MEASURE" ≔ MEASURE;
+builtin "MEASURE_def" ≔ MEASURE_def;
 builtin "o" ≔ o;
 builtin "o_def" ≔ o_def;
 builtin "I" ≔ I;
@@ -472,6 +472,26 @@ builtin "int_gcd" ≔ int_gcd;
 builtin "int_gcd_def" ≔ int_gcd_def;
 builtin "int_lcm" ≔ int_lcm;
 builtin "int_lcm_def" ≔ int_lcm_def;
+builtin "eq2" ≔ ==;
+builtin "eq2_def" ≔ ==_def;
+builtin "int_mod" ≔ int_mod;
+builtin "int_mod_def" ≔ int_mod_def;
+builtin "num_of_int" ≔ num_of_int;
+builtin "num_of_int_def" ≔ num_of_int_def;
+builtin "num_divides" ≔ num_divides;
+builtin "num_divides_def" ≔ num_divides_def;
+builtin "num_mod" ≔ num_mod;
+builtin "num_mod_def" ≔ num_mod_def;
+builtin "num_coprime" ≔ num_coprime;
+builtin "num_coprime_def" ≔ num_coprime_def;
+builtin "num_gcd" ≔ num_gcd;
+builtin "num_gcd_def" ≔ num_gcd_def;
+builtin "num_lcm" ≔ num_lcm;
+builtin "num_lcm_def" ≔ num_lcm_def;
+builtin "prime" ≔ prime;
+builtin "prime_def" ≔ prime_def;
+builtin "real_zpow" ≔ real_zpow;
+builtin "real_zpow_def" ≔ real_zpow_def;
 
 // sets
 builtin "IN" ≔ IN;
@@ -508,6 +528,38 @@ builtin "DISJOINT" ≔ DISJOINT;
 builtin "DISJOINT_def" ≔ DISJOINT_def;
 builtin "SING" ≔ SING;
 builtin "SING_def" ≔ SING_def;
+builtin "INJ" ≔ INJ;
+builtin "INJ_def" ≔ INJ_def;
+builtin "SURJ" ≔ SURJ;
+builtin "SURJ_def" ≔ SURJ_def;
+builtin "BIJ" ≔ BIJ;
+builtin "BIJ_def" ≔ BIJ_def;
+builtin "CHOICE" ≔ CHOICE;
+builtin "CHOICE_def" ≔ CHOICE_def;
+builtin "REST" ≔ REST;
+builtin "REST_def" ≔ REST_def;
+builtin "CROSS" ≔ CROSS;
+builtin "CROSS_def" ≔ CROSS_def;
+builtin "ARB" ≔ ARB;
+builtin "ARB_def" ≔ ARB_def;
+builtin "EXTENSIONAL" ≔ EXTENSIONAL;
+builtin "EXTENSIONAL_def" ≔ EXTENSIONAL_def;
+builtin "RESTRICTION" ≔ RESTRICTION;
+builtin "RESTRICTION_def" ≔ RESTRICTION_def;
+builtin "cartesian_product" ≔ cartesian_product;
+builtin "cartesian_product_def" ≔ cartesian_product_def;
+builtin "product_map" ≔ product_map;
+builtin "product_map_def" ≔ product_map_def;
+builtin "disjoint_union" ≔ disjoint_union;
+builtin "disjoint_union_def" ≔ disjoint_union_def;
+builtin "pairwise" ≔ pairwise;
+builtin "pairwise_def" ≔ pairwise_def;
+builtin "UNION_OF" ≔ UNION_OF;
+builtin "UNION_OF_def" ≔ UNION_OF_def;
+builtin "INTERSECTION_OF" ≔ INTERSECTION_OF;
+builtin "INTERSECTION_OF_def" ≔ INTERSECTION_OF_def;
+builtin "ARBITRARY" ≔ ARBITRARY;
+builtin "ARBITRARY_def" ≔ ARBITRARY_def;
 
 // finite sets
 builtin "FINITE" ≔ FINITE;
@@ -522,6 +574,12 @@ builtin "set_of_list" ≔ set_of_list;
 builtin "set_of_list_def" ≔ set_of_list_def;
 builtin "list_of_set" ≔ list_of_set;
 builtin "list_of_set_def" ≔ list_of_set_def;
+builtin "INFINITE" ≔ INFINITE;
+builtin "INFINITE_def" ≔ INFINITE_def;
+builtin "FINREC" ≔ FINREC;
+builtin "FINREC_def" ≔ FINREC_def;
+builtin "HAS_SIZE" ≔ HAS_SIZE;
+builtin "HAS_SIZE_def" ≔ HAS_SIZE_def;
 
 // finite_image
 builtin "dotdot" ≔ …;
@@ -548,6 +606,28 @@ builtin "sum" ≔ sum;
 builtin "sum_def" ≔ sum_def;
 builtin "dollar" ≔ ﹩;
 builtin "dollar_def" ≔ ﹩_def;
+builtin "monoidal" ≔ monoidal;
+builtin "monoidal_def" ≔ monoidal_def;
+builtin "iterato" ≔ iterato;
+builtin "iterato_def" ≔ iterato_def;
+builtin "nproduct" ≔ nproduct;
+builtin "nproduct_def" ≔ nproduct_def;
+builtin "iproduct" ≔ iproduct;
+builtin "iproduct_def" ≔ iproduct_def;
+builtin "product" ≔ product;
+builtin "product_def" ≔ product_def;
+builtin "isum" ≔ isum;
+builtin "isum_def" ≔ isum_def;
+builtin "nsum" ≔ nsum;
+builtin "nsum_def" ≔ nsum_def;
+builtin "polynomial_function" ≔ polynomial_function;
+builtin "polynomial_function_def" ≔ polynomial_function_def;
+builtin "lambda" ≔ lambda;
+builtin "lambda_def" ≔ lambda_def;
+builtin "vector" ≔ vector;
+builtin "vector_def" ≔ vector_def;
+builtin "PCROSS" ≔ PCROSS;
+builtin "PCROSS_def" ≔ PCROSS_def;
 
 // finite_sum
 builtin "finite_sum" ≔ finite_sum;
@@ -555,6 +635,12 @@ builtin "mk_finite_sum" ≔ mk_finite_sum;
 builtin "dest_finite_sum" ≔ dest_finite_sum;
 builtin "axiom_31" ≔ axiom_31;
 builtin "axiom_32" ≔ axiom_32;
+builtin "pastecart" ≔ pastecart;
+builtin "pastecart_def" ≔ pastecart_def;
+builtin "fstcart" ≔ fstcart;
+builtin "fstcart_def" ≔ fstcart_def;
+builtin "sndcart" ≔ sndcart;
+builtin "sndcart_def" ≔ sndcart_def;
 
 // finite_diff
 builtin "finite_diff" ≔ finite_diff;
@@ -576,6 +662,10 @@ builtin "_mk_tybit0" ≔ _mk_tybit0;
 builtin "_dest_tybit0" ≔ _dest_tybit0;
 builtin "axiom_37" ≔ axiom_37;
 builtin "axiom_38" ≔ axiom_38;
+builtin "_100406" ≔ _100406;
+builtin "_100406_def" ≔ _100406_def;
+builtin "mktybit0" ≔ mktybit0;
+builtin "mktybit0_def" ≔ mktybit0_def;
 
 // tybit1
 builtin "tybit1" ≔ tybit1;
@@ -583,3 +673,41 @@ builtin "_mk_tybit1" ≔ _mk_tybit1;
 builtin "_dest_tybit1" ≔ _dest_tybit1;
 builtin "axiom_39" ≔ axiom_39;
 builtin "axiom_40" ≔ axiom_40;
+builtin "_100425" ≔ _100425;
+builtin "_100425_def" ≔ _100425_def;
+builtin "mktybit1" ≔ mktybit1;
+builtin "mktybit1_def" ≔ mktybit1_def;
+
+// cardinals
+builtin "le_c" ≔ <=_c;
+builtin "le_c_def" ≔ <=_c_def;
+builtin "lt_c" ≔ <_c;
+builtin "lt_c_def" ≔ <_c_def;
+builtin "eq_c" ≔ =_c;
+builtin "eq_c_def" ≔ =_c_def;
+builtin "ge_c" ≔ >=_c;
+builtin "ge_c_def" ≔ >=_c_def;
+builtin "gt_c" ≔ >_c;
+builtin "gt_c_def" ≔ >_c_def;
+builtin "COUNTABLE" ≔ COUNTABLE;
+builtin "COUNTABLE_def" ≔ COUNTABLE_def;
+
+// supremum and infimum
+builtin "sup" ≔ sup;
+builtin "sup_def" ≔ sup_def;
+builtin "inf" ≔ inf;
+builtin "inf_def" ≔ inf_def;
+builtin "has_inf" ≔ has_inf;
+builtin "has_inf_def" ≔ has_inf_def;
+builtin "has_sup" ≔ has_sup;
+builtin "has_sup_def" ≔ has_sup_def;
+
+// recursive definitions
+builtin "CASEWISE" ≔ CASEWISE;
+builtin "CASEWISE_def" ≔ CASEWISE_def;
+builtin "admissible" ≔ admissible;
+builtin "admissible_def" ≔ admissible_def;
+builtin "tailadmissible" ≔ tailadmissible;
+builtin "tailadmissible_def" ≔ tailadmissible_def;
+builtin "superadmissible" ≔ superadmissible;
+builtin "superadmissible_def" ≔ superadmissible_def;

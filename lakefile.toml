@@ -1,5 +1,7 @@
 name = "HOLLight"
-defaultTargets = ["HOLLight"]
+defaultTargets = ["HOLLight_to_Real", "HOLLight"]
+[[lean_lib]]
+name = "HOLLight_to_Real"
 [[lean_lib]]
 name = "HOLLight"
 [leanOptions]
