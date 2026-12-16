@@ -8,8 +8,8 @@ set -e -o pipefail # to exit as soon as there is an error
 
 hollight_version=3.1.0
 hollight_commit=Release-3.1.0
-hol2dk_commit=95deb6a # PR 220, to be updated once merged
-lambdapi_commit=b51f3b7 # > 4.0.0
+hol2dk_commit=ca189be
+lambdapi_commit=1eb648a # > 4.0.0
 camlp5_version=8.03.06
 ocaml_version=5.3.0
 lean_version=4.31.0
@@ -27,7 +27,7 @@ renaming=renaming.lp
 
 usage() {
     cat <<__EOF__
-usage: scripts/`basename $0` LIB [STAGE]
+usage: ./`basename $0` LIB [STAGE]
 
 to be run in the root directory of the repository
 
@@ -35,7 +35,6 @@ create the subdirectory ./tmp, install in it the necessary software,
 and generate, translate and check the proofs of the HOL-Light library LIB
 
 LIB:
-HOLLight_to_Real: HOL-Light base library up to the definition of real numbers
 HOLLight: HOL-Light base library
 
 STAGE:
@@ -48,21 +47,12 @@ error() { echo error: $1; echo; usage; exit 1; }
 root_path="$1"
 
 case $root_path in
-    HOLLight_to_Real) hollight_file=hol_upto_real.ml;;
     HOLLight) hollight_file=hol.ml;;
     "") error "library argument expected";;
     *) error "unknown library: $root_path";;
 esac
 
 if test ! -f $mapping; then error "$mapping not found in the current directory"; fi
-
-gen_hollight_file() {
-    case $root_path in
-        HOLLight_to_Real)
-            awk "/^loads \"real.ml\"/{print;RM=1;next}/^loads /{if(RM)next}{print}" hol_lib.ml > hol_lib_upto_real.ml
-            sed -e 's/hol_lib.ml/hol_lib_upto_real.ml/' -e '/^loads "database.ml"/d' hol.ml > $hollight_file;;
-    esac
-}
 
 base=`basename $hollight_file .ml`
 output=output-$root_path
@@ -166,7 +156,6 @@ install_lean() {
 dump_proofs() {
     start dump hol-light proofs
     cd hol-light
-    gen_hollight_file
     hol2dk dump-simp$dump_simp_option $hollight_file
     cd ..
 }
@@ -230,7 +219,7 @@ create_class() {
     cd $output
     make ${base}_param.lp
     make EXPORT_OPTIONS="`export_options ${root_path}_param`" param-lean
-    ../../scripts/gen_record.sh $root_path/${base}_param.lean ${root_path}_param.lean
+    ../../gen_record.sh $root_path/${base}_param.lean ${root_path}_param.lean
     # erase the declarations that are now fields of the record
     sed -i '/^namespace /q' $root_path/${base}_terms.lean
     cd ..
@@ -243,13 +232,6 @@ create_and_check_lib() {
     # the record is not a root of $lib: it is the module $root_path.record
     sed -e "s/, \"${root_path}_param\"//" $output/lakefile.toml > $lib/lakefile.toml
     echo "import $root_path.opam" > $lib/$root_path.lean
-    # HOLLight/alignment.lean extends HOLLight_to_Real/alignment.lean
-    if test $root_path = HOLLight
-    then
-        mkdir -p $lib/HOLLight_to_Real
-        cp ../HOLLight_to_Real/alignment.lean $lib/HOLLight_to_Real
-        printf '\n[[lean_lib]]\nname = "HOLLight_to_Real"\n' >> $lib/lakefile.toml
-    fi
     cp ../$root_path/alignment.lean ../$root_path/instance.lean $lib/$root_path
     cp $output/${root_path}_param.lean $lib/$root_path/record.lean
     # statements of the theorems parametrized by the record HOLTheory, with
@@ -288,17 +270,14 @@ export_theorems() {
     start export theorems in readable Lean
     cd $lib
     # namespaces of the alignments the statements refer to
-    if test $root_path = HOLLight
-    then open="HOLLight_to_Real.alignment HOLLight.alignment"
-    else open="HOLLight_to_Real.alignment"
-    fi
+    open="HOLLight_to_Real.alignment HOLLight.alignment"
     # the readable theorems hol_<name> with their proofs, with the alignments
     # printed relative to their namespaces
     sed -e "s/@MODULE@/$root_path.opam/" \
         -e "s/@NAMESPACE@/$root_path.opam/" \
         -e "s|@OUT@|$root_path/theorems_readable.lean|" \
         -e "s/^run_cmd /open $open in\nrun_cmd /" \
-        ../../scripts/export_thms.lean.in > export_thms.lean
+        ../../export_thms.lean.in > export_thms.lean
     lake env lean export_thms.lean
     sed -i "/^attribute \[local instance /a\\\nopen $open" $root_path/theorems_readable.lean
     lake build $root_path.theorems_readable

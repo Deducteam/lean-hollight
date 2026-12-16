@@ -1,10 +1,9 @@
 name = "HOLLight"
-defaultTargets = ["HOLLight_to_Real", "HOLLight"]
-[[lean_lib]]
-name = "HOLLight_to_Real"
+defaultTargets = ["HOLLight"]
 [[lean_lib]]
 name = "HOLLight"
 [leanOptions]
+linter.style.header = false
 pp.unicode.fun = true
 relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true

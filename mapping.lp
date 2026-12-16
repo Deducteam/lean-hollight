@@ -11,4 +11,3 @@ builtin "Prop" ≔ bool;
 builtin "arr" ≔ fun;
 builtin "imp" ≔ ⇒;
 builtin "FORALL" ≔ ∀;
-//builtin "EXISTS" ≔ ∃;
