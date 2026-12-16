@@ -1,1274 +1,4465 @@
-import HOLLight_to_Real.mapping
-import HOLLight_to_Real.terms
+import HOLLight_to_Real.alignment
 
-set_option linter.style.header false
-set_option linter.style.missingEnd false
 set_option linter.unusedVariables false
 set_option linter.style.longLine false
 set_option linter.style.nameCheck false
+                
 
-open HOLLight_to_Real.terms
+attribute [local instance 10000] Classical.propDecidable
 
-namespace HOLLight_to_Real.opam
+open HOLLight_to_Real.alignment
 
-axiom thm_T_DEF : True = ((fun p : Prop => p) = (fun p : Prop => p))
-axiom thm_AND_DEF : And = (fun p : Prop => fun q : Prop => (fun f : Prop -> Prop -> Prop => f p q) = (fun f : Prop -> Prop -> Prop => f True True))
-axiom thm_IMP_DEF : imp = (fun p : Prop => fun q : Prop => (p ∧ q) = p)
-axiom thm_FORALL_DEF : ∀ {A : Type _} [Nonempty A], (@FORALL A _) = (fun P : A -> Prop => P = (fun x : A => True))
-axiom thm_EXISTS_DEF : ∀ {A : Type _} [Nonempty A], (@EXISTS A _) = (fun P : A -> Prop => ∀ q : Prop, (∀ x : A, (P x) -> q) -> q)
-axiom thm_OR_DEF : Or = (fun p : Prop => fun q : Prop => ∀ r : Prop, (p -> r) -> (q -> r) -> r)
-axiom thm_F_DEF : False = (∀ p : Prop, p)
-axiom thm_NOT_DEF : Not = (fun p : Prop => p -> False)
-axiom thm_EXISTS_UNIQUE_DEF : ∀ {A : Type _} [Nonempty A], (@EXISTSUNIQUE A _) = (fun P : A -> Prop => (EXISTS P) ∧ (∀ x : A, ∀ y : A, ((P x) ∧ (P y)) -> x = y))
-axiom thm__FALSITY_ : _FALSITY_ = False
-axiom thm_EQ_REFL : ∀ {A : Type _} [Nonempty A], ∀ x : A, x = x
-axiom thm_REFL_CLAUSE : ∀ {A : Type _} [Nonempty A], ∀ x : A, (x = x) = True
-axiom thm_EQ_SYM : ∀ {A : Type _} [Nonempty A], ∀ x : A, ∀ y : A, (x = y) -> y = x
-axiom thm_EQ_SYM_EQ : ∀ {A : Type _} [Nonempty A], ∀ x : A, ∀ y : A, (x = y) = (y = x)
-axiom thm_EQ_TRANS : ∀ {A : Type _} [Nonempty A], ∀ x : A, ∀ y : A, ∀ z : A, ((x = y) ∧ (y = z)) -> x = z
-axiom thm_BETA_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ∀ y : A, ((fun x : A => f x) y) = (f y)
-axiom thm_ABS_SIMP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ t1 : A, ∀ t2 : B, ((fun x : B => t1) t2) = t1
-axiom thm_CONJ_ASSOC : ∀ t1 : Prop, ∀ t2 : Prop, ∀ t3 : Prop, (t1 ∧ (t2 ∧ t3)) = ((t1 ∧ t2) ∧ t3)
-axiom thm_CONJ_SYM : ∀ t1 : Prop, ∀ t2 : Prop, (t1 ∧ t2) = (t2 ∧ t1)
-axiom thm_CONJ_ACI : ∀ (r : Prop) (p : Prop) (q : Prop), ((p ∧ q) = (q ∧ p)) ∧ ((((p ∧ q) ∧ r) = (p ∧ (q ∧ r))) ∧ (((p ∧ (q ∧ r)) = (q ∧ (p ∧ r))) ∧ (((p ∧ p) = p) ∧ ((p ∧ (p ∧ q)) = (p ∧ q)))))
-axiom thm_DISJ_ASSOC : ∀ t1 : Prop, ∀ t2 : Prop, ∀ t3 : Prop, (t1 ∨ (t2 ∨ t3)) = ((t1 ∨ t2) ∨ t3)
-axiom thm_DISJ_SYM : ∀ t1 : Prop, ∀ t2 : Prop, (t1 ∨ t2) = (t2 ∨ t1)
-axiom thm_DISJ_ACI : ∀ (r : Prop) (p : Prop) (q : Prop), ((p ∨ q) = (q ∨ p)) ∧ ((((p ∨ q) ∨ r) = (p ∨ (q ∨ r))) ∧ (((p ∨ (q ∨ r)) = (q ∨ (p ∨ r))) ∧ (((p ∨ p) = p) ∧ ((p ∨ (p ∨ q)) = (p ∨ q)))))
-axiom thm_IMP_CONJ : ∀ (p : Prop) (q : Prop) (r : Prop), ((p ∧ q) -> r) = (p -> q -> r)
-axiom thm_IMP_CONJ_ALT : ∀ (q : Prop) (p : Prop) (r : Prop), ((p ∧ q) -> r) = (q -> p -> r)
-axiom thm_LEFT_OR_DISTRIB : ∀ p : Prop, ∀ q : Prop, ∀ r : Prop, (p ∧ (q ∨ r)) = ((p ∧ q) ∨ (p ∧ r))
-axiom thm_RIGHT_OR_DISTRIB : ∀ p : Prop, ∀ q : Prop, ∀ r : Prop, ((p ∨ q) ∧ r) = ((p ∧ r) ∨ (q ∧ r))
-axiom thm_FORALL_SIMP : ∀ {A : Type _} [Nonempty A], ∀ t : Prop, (∀ x : A, t) = t
-axiom thm_EXISTS_SIMP : ∀ {A : Type _} [Nonempty A], ∀ t : Prop, (∃ x : A, t) = t
-axiom thm_EQ_CLAUSES : ∀ t : Prop, ((True = t) = t) ∧ (((t = True) = t) ∧ (((False = t) = (¬ t)) ∧ ((t = False) = (¬ t))))
-axiom thm_NOT_CLAUSES_WEAK : ((¬ True) = False) ∧ ((¬ False) = True)
-axiom thm_AND_CLAUSES : ∀ t : Prop, ((True ∧ t) = t) ∧ (((t ∧ True) = t) ∧ (((False ∧ t) = False) ∧ (((t ∧ False) = False) ∧ ((t ∧ t) = t))))
-axiom thm_OR_CLAUSES : ∀ t : Prop, ((True ∨ t) = True) ∧ (((t ∨ True) = True) ∧ (((False ∨ t) = t) ∧ (((t ∨ False) = t) ∧ ((t ∨ t) = t))))
-axiom thm_IMP_CLAUSES : ∀ t : Prop, ((True -> t) = t) ∧ (((t -> True) = True) ∧ (((False -> t) = True) ∧ (((t -> t) = True) ∧ ((t -> False) = (¬ t)))))
-axiom thm_EXISTS_UNIQUE_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, (@EXISTSUNIQUE A _ (fun x : A => P x)) = ((∃ x : A, P x) ∧ (∀ x : A, ∀ x' : A, ((P x) ∧ (P x')) -> x = x'))
-axiom thm_EXISTS_REFL : ∀ {A : Type _} [Nonempty A], ∀ a : A, ∃ x : A, x = a
-axiom thm_EXISTS_UNIQUE_REFL : ∀ {A : Type _} [Nonempty A], ∀ a : A, @EXISTSUNIQUE A _ (fun x : A => x = a)
-axiom thm_UNWIND_THM1 : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ a : A, (∃ x : A, (a = x) ∧ (P x)) = (P a)
-axiom thm_UNWIND_THM2 : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ a : A, (∃ x : A, (x = a) ∧ (P x)) = (P a)
-axiom thm_FORALL_UNWIND_THM2 : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ a : A, (∀ x : A, (x = a) -> P x) = (P a)
-axiom thm_FORALL_UNWIND_THM1 : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ a : A, (∀ x : A, (a = x) -> P x) = (P a)
-axiom thm_SWAP_FORALL_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, (∀ x : A, ∀ y : B, P x y) = (∀ y : B, ∀ x : A, P x y)
-axiom thm_SWAP_EXISTS_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, (∃ x : A, ∃ y : B, P x y) = (∃ y : B, ∃ x : A, P x y)
-axiom thm_FORALL_AND_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : A -> Prop, (∀ x : A, (P x) ∧ (Q x)) = ((∀ x : A, P x) ∧ (∀ x : A, Q x))
-axiom thm_AND_FORALL_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : A -> Prop, ((∀ x : A, P x) ∧ (∀ x : A, Q x)) = (∀ x : A, (P x) ∧ (Q x))
-axiom thm_LEFT_AND_FORALL_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : Prop, ((∀ x : A, P x) ∧ Q) = (∀ x : A, (P x) ∧ Q)
-axiom thm_RIGHT_AND_FORALL_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : A -> Prop, (P ∧ (∀ x : A, Q x)) = (∀ x : A, P ∧ (Q x))
-axiom thm_EXISTS_OR_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : A -> Prop, (∃ x : A, (P x) ∨ (Q x)) = ((∃ x : A, P x) ∨ (∃ x : A, Q x))
-axiom thm_OR_EXISTS_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : A -> Prop, ((∃ x : A, P x) ∨ (∃ x : A, Q x)) = (∃ x : A, (P x) ∨ (Q x))
-axiom thm_LEFT_OR_EXISTS_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : Prop, ((∃ x : A, P x) ∨ Q) = (∃ x : A, (P x) ∨ Q)
-axiom thm_RIGHT_OR_EXISTS_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : A -> Prop, (P ∨ (∃ x : A, Q x)) = (∃ x : A, P ∨ (Q x))
-axiom thm_LEFT_EXISTS_AND_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : Prop, (∃ x : A, (P x) ∧ Q) = ((∃ x : A, P x) ∧ Q)
-axiom thm_RIGHT_EXISTS_AND_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : A -> Prop, (∃ x : A, P ∧ (Q x)) = (P ∧ (∃ x : A, Q x))
-axiom thm_TRIV_EXISTS_AND_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : Prop, (∃ x : A, P ∧ Q) = ((∃ x : A, P) ∧ (∃ x : A, Q))
-axiom thm_LEFT_AND_EXISTS_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : Prop, ((∃ x : A, P x) ∧ Q) = (∃ x : A, (P x) ∧ Q)
-axiom thm_RIGHT_AND_EXISTS_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : A -> Prop, (P ∧ (∃ x : A, Q x)) = (∃ x : A, P ∧ (Q x))
-axiom thm_TRIV_AND_EXISTS_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : Prop, ((∃ x : A, P) ∧ (∃ x : A, Q)) = (∃ x : A, P ∧ Q)
-axiom thm_TRIV_FORALL_OR_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : Prop, (∀ x : A, P ∨ Q) = ((∀ x : A, P) ∨ (∀ x : A, Q))
-axiom thm_TRIV_OR_FORALL_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : Prop, ((∀ x : A, P) ∨ (∀ x : A, Q)) = (∀ x : A, P ∨ Q)
-axiom thm_RIGHT_IMP_FORALL_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : A -> Prop, (P -> ∀ x : A, Q x) = (∀ x : A, P -> Q x)
-axiom thm_RIGHT_FORALL_IMP_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : A -> Prop, (∀ x : A, P -> Q x) = (P -> ∀ x : A, Q x)
-axiom thm_LEFT_IMP_EXISTS_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : Prop, ((∃ x : A, P x) -> Q) = (∀ x : A, (P x) -> Q)
-axiom thm_LEFT_FORALL_IMP_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : Prop, (∀ x : A, (P x) -> Q) = ((∃ x : A, P x) -> Q)
-axiom thm_TRIV_FORALL_IMP_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : Prop, (∀ x : A, P -> Q) = ((∃ x : A, P) -> ∀ x : A, Q)
-axiom thm_TRIV_EXISTS_IMP_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : Prop, (∃ x : A, P -> Q) = ((∀ x : A, P) -> ∃ x : A, Q)
-axiom thm_MONO_FORALL : ∀ {A : Type _} [Nonempty A] (P : A -> Prop) (Q : A -> Prop), (∀ x : A, (P x) -> Q x) -> (∀ x : A, P x) -> ∀ x : A, Q x
-axiom thm_MONO_EXISTS : ∀ {A : Type _} [Nonempty A] (P : A -> Prop) (Q : A -> Prop), (∀ x : A, (P x) -> Q x) -> (∃ x : A, P x) -> ∃ x : A, Q x
-axiom thm_WLOG_RELATION : ∀ {A : Type _} [Nonempty A], ∀ R' : A -> A -> Prop, ∀ P : A -> A -> Prop, ((∀ x : A, ∀ y : A, (P x y) -> P y x) ∧ ((∀ x : A, ∀ y : A, (R' x y) ∨ (R' y x)) ∧ (∀ x : A, ∀ y : A, (R' x y) -> P x y))) -> ∀ x : A, ∀ y : A, P x y
-axiom thm_EXISTS_UNIQUE_ALT : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, (@EXISTSUNIQUE A _ (fun x : A => P x)) = (∃ x : A, ∀ y : A, (P y) = (x = y))
-axiom thm_EXISTS_UNIQUE : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, (@EXISTSUNIQUE A _ (fun x : A => P x)) = (∃ x : A, (P x) ∧ (∀ y : A, (P y) -> y = x))
-axiom thm_ETA_AX : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ t : A -> B, (fun x : A => t x) = t
-axiom thm_EQ_EXT : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ∀ g : A -> B, (∀ x : A, (f x) = (g x)) -> f = g
-axiom thm_FUN_EQ_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ∀ g : A -> B, (f = g) = (∀ x : A, (f x) = (g x))
-axiom thm_SELECT_AX : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ x : A, (P x) -> P (@Classical.epsilon A _ P)
-axiom thm_EXISTS_THM : ∀ {A : Type _} [Nonempty A], (@EXISTS A _) = (fun P : A -> Prop => P (@Classical.epsilon A _ P))
-axiom thm_SELECT_REFL : ∀ {A : Type _} [Nonempty A], ∀ x : A, (@Classical.epsilon A _ (fun y : A => y = x)) = x
-axiom thm_SELECT_UNIQUE : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ x : A, (∀ y : A, (P y) = (y = x)) -> (@Classical.epsilon A _ P) = x
-axiom thm_EXCLUDED_MIDDLE : ∀ t : Prop, t ∨ (¬ t)
-axiom thm_BOOL_CASES_AX : ∀ t : Prop, (t = True) ∨ (t = False)
-axiom thm_DE_MORGAN_THM : ∀ t1 : Prop, ∀ t2 : Prop, ((¬ (t1 ∧ t2)) = ((¬ t1) ∨ (¬ t2))) ∧ ((¬ (t1 ∨ t2)) = ((¬ t1) ∧ (¬ t2)))
-axiom thm_NOT_CLAUSES : (∀ t : Prop, (¬ (¬ t)) = t) ∧ (((¬ True) = False) ∧ ((¬ False) = True))
-axiom thm_NOT_IMP : ∀ t1 : Prop, ∀ t2 : Prop, (¬ (t1 -> t2)) = (t1 ∧ (¬ t2))
-axiom thm_CONTRAPOS_THM : ∀ t1 : Prop, ∀ t2 : Prop, ((¬ t1) -> ¬ t2) = (t2 -> t1)
-axiom thm_NOT_EXISTS_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, (¬ (∃ x : A, P x)) = (∀ x : A, ¬ (P x))
-axiom thm_EXISTS_NOT_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, (∃ x : A, ¬ (P x)) = (¬ (∀ x : A, P x))
-axiom thm_NOT_FORALL_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, (¬ (∀ x : A, P x)) = (∃ x : A, ¬ (P x))
-axiom thm_FORALL_NOT_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, (∀ x : A, ¬ (P x)) = (¬ (∃ x : A, P x))
-axiom thm_FORALL_BOOL_THM : ∀ (P : Prop -> Prop), (∀ b : Prop, P b) = ((P True) ∧ (P False))
-axiom thm_EXISTS_BOOL_THM : ∀ (P : Prop -> Prop), (∃ b : Prop, P b) = ((P True) ∨ (P False))
-axiom thm_LEFT_FORALL_OR_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : Prop, (∀ x : A, (P x) ∨ Q) = ((∀ x : A, P x) ∨ Q)
-axiom thm_RIGHT_FORALL_OR_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : A -> Prop, (∀ x : A, P ∨ (Q x)) = (P ∨ (∀ x : A, Q x))
-axiom thm_LEFT_OR_FORALL_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : Prop, ((∀ x : A, P x) ∨ Q) = (∀ x : A, (P x) ∨ Q)
-axiom thm_RIGHT_OR_FORALL_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : A -> Prop, (P ∨ (∀ x : A, Q x)) = (∀ x : A, P ∨ (Q x))
-axiom thm_LEFT_IMP_FORALL_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : Prop, ((∀ x : A, P x) -> Q) = (∃ x : A, (P x) -> Q)
-axiom thm_LEFT_EXISTS_IMP_THM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : Prop, (∃ x : A, (P x) -> Q) = ((∀ x : A, P x) -> Q)
-axiom thm_RIGHT_IMP_EXISTS_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : A -> Prop, (P -> ∃ x : A, Q x) = (∃ x : A, P -> Q x)
-axiom thm_RIGHT_EXISTS_IMP_THM : ∀ {A : Type _} [Nonempty A], ∀ P : Prop, ∀ Q : A -> Prop, (∃ x : A, P -> Q x) = (P -> ∃ x : A, Q x)
-axiom thm_COND_DEF : ∀ {A : Type _} [Nonempty A], (@COND A _) = (fun t : Prop => fun t1 : A => fun t2 : A => @Classical.epsilon A _ (fun x : A => ((t = True) -> x = t1) ∧ ((t = False) -> x = t2)))
-axiom thm_COND_CLAUSES : ∀ {A : Type _} [Nonempty A], ∀ t1 : A, ∀ t2 : A, ((@COND A _ True t1 t2) = t1) ∧ ((@COND A _ False t1 t2) = t2)
-axiom thm_COND_EXPAND : ∀ b : Prop, ∀ t1 : Prop, ∀ t2 : Prop, (@COND Prop _ b t1 t2) = (((¬ b) ∨ t1) ∧ (b ∨ t2))
-axiom thm_COND_ID : ∀ {A : Type _} [Nonempty A], ∀ b : Prop, ∀ t : A, (@COND A _ b t t) = t
-axiom thm_COND_RAND : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ b : Prop, ∀ f : A -> B, ∀ x : A, ∀ y : A, (f (@COND A _ b x y)) = (@COND B _ b (f x) (f y))
-axiom thm_COND_RATOR : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ b : Prop, ∀ f : A -> B, ∀ g : A -> B, ∀ x : A, (@COND (A -> B) _ b f g x) = (@COND B _ b (f x) (g x))
-axiom thm_COND_ABS : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ b : Prop, ∀ f : A -> B, ∀ g : A -> B, (fun x : A => @COND B _ b (f x) (g x)) = (@COND (A -> B) _ b f g)
-axiom thm_COND_SWAP : ∀ {A : Type _} [Nonempty A], ∀ p : Prop, ∀ x : A, ∀ y : A, (@COND A _ (¬ p) x y) = (@COND A _ p y x)
-axiom thm_MONO_COND : ∀ (A : Prop) (C : Prop) (b : Prop) (B : Prop) (D : Prop), ((A -> B) ∧ (C -> D)) -> (@COND Prop _ b A C) -> @COND Prop _ b B D
-axiom thm_COND_ELIM_THM : ∀ {A : Type _} [Nonempty A] (x : A) (c : Prop) (P : A -> Prop) (y : A), (P (@COND A _ c x y)) = ((c -> P x) ∧ ((¬ c) -> P y))
-axiom thm_SKOLEM_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, (∀ x : A, ∃ y : B, P x y) = (∃ y : A -> B, ∀ x : A, P x (y x))
-axiom thm_SKOLEM_THM_GEN : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> Prop, ∀ R' : A -> B -> Prop, (∀ x : A, (P x) -> ∃ y : B, R' x y) = (∃ f : A -> B, ∀ x : A, (P x) -> R' x (f x))
-axiom thm_UNIQUE_SKOLEM_ALT : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, (∀ x : A, @EXISTSUNIQUE B _ (fun y : B => P x y)) = (∃ f : A -> B, ∀ x : A, ∀ y : B, (P x y) = ((f x) = y))
-axiom thm_UNIQUE_SKOLEM_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, (∀ x : A, @EXISTSUNIQUE B _ (fun y : B => P x y)) = (@EXISTSUNIQUE (A -> B) _ (fun f : A -> B => ∀ x : A, P x (f x)))
-axiom thm_bool_INDUCT : ∀ P : Prop -> Prop, ((P False) ∧ (P True)) -> ∀ x : Prop, P x
-axiom thm_bool_RECURSION : ∀ {A : Type _} [Nonempty A], ∀ a : A, ∀ b : A, ∃ f : Prop -> A, ((f False) = a) ∧ ((f True) = b)
-axiom thm_o_DEF : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ f : B -> C, ∀ g : A -> B, (@o A B C _ _ _ f g) = (fun x : A => f (g x))
-axiom thm_I_DEF : ∀ {A : Type _} [Nonempty A], (@I A _) = (fun x : A => x)
-axiom thm_o_THM : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ f : B -> C, ∀ g : A -> B, ∀ x : A, (@o A B C _ _ _ f g x) = (f (g x))
-axiom thm_o_ASSOC : ∀ {A B C D : Type _} [Nonempty A] [Nonempty B] [Nonempty C] [Nonempty D], ∀ f : C -> D, ∀ g : B -> C, ∀ h : A -> B, (@o A C D _ _ _ f (@o A B C _ _ _ g h)) = (@o A B D _ _ _ (@o B C D _ _ _ f g) h)
-axiom thm_I_THM : ∀ {A : Type _} [Nonempty A], ∀ x : A, (@I A _ x) = x
-axiom thm_I_O_ID : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ((@o A B B _ _ _ (@I B _) f) = f) ∧ ((@o A A B _ _ _ f (@I A _)) = f)
-axiom thm_EXISTS_ONE_REP : ∃ b : Prop, b
-axiom thm_one_DEF : () = (@Classical.epsilon Unit _ (fun x : Unit => True))
-axiom thm_one : ∀ v : Unit, v = ()
-axiom thm_one_axiom : ∀ {A : Type _} [Nonempty A], ∀ f : A -> Unit, ∀ g : A -> Unit, f = g
-axiom thm_one_INDUCT : ∀ P : Unit -> Prop, (P ()) -> ∀ x : Unit, P x
-axiom thm_one_RECURSION : ∀ {A : Type _} [Nonempty A], ∀ e : A, ∃ fn : Unit -> A, (fn ()) = e
-axiom thm_one_Axiom : ∀ {A : Type _} [Nonempty A], ∀ e : A, @EXISTSUNIQUE (Unit -> A) _ (fun fn : Unit -> A => (fn ()) = e)
-axiom thm_FORALL_ONE_THM : ∀ (P : Unit -> Prop), (∀ x : Unit, P x) = (P ())
-axiom thm_EXISTS_ONE_THM : ∀ (P : Unit -> Prop), (∃ x : Unit, P x) = (P ())
-axiom thm_ETA_ONE : ∀ {A : Type _} [Nonempty A], ∀ f : Unit -> A, (fun x : Unit => f ()) = f
-axiom thm_LET_DEF : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ∀ x : A, (@LET A B _ _ f x) = (f x)
-axiom thm_LET_END_DEF : ∀ {A : Type _} [Nonempty A], ∀ t : A, (@LET_END A _ t) = t
-axiom thm_GABS_DEF : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, (@GABS A _ P) = (@Classical.epsilon A _ P)
-axiom thm_GEQ_DEF : ∀ {A : Type _} [Nonempty A], ∀ a : A, ∀ b : A, (@GEQ A _ a b) = (a = b)
-axiom thm__SEQPATTERN : ∀ {A B : Type _} [Nonempty A] [Nonempty B], (@_SEQPATTERN A B _ _) = (fun r : A -> B -> Prop => fun s : A -> B -> Prop => fun x : A => @COND (B -> Prop) _ (∃ y : B, r x y) (r x) (s x))
-axiom thm__UNGUARDED_PATTERN : _UNGUARDED_PATTERN = (fun p : Prop => fun r : Prop => p ∧ r)
-axiom thm__GUARDED_PATTERN : _GUARDED_PATTERN = (fun p : Prop => fun g : Prop => fun r : Prop => p ∧ (g ∧ r))
-axiom thm__MATCH : ∀ {A B : Type _} [Nonempty A] [Nonempty B], (@_MATCH A B _ _) = (fun e : A => fun r : A -> B -> Prop => @COND B _ (@EXISTSUNIQUE B _ (r e)) (@Classical.epsilon B _ (r e)) (@Classical.epsilon B _ (fun z : B => False)))
-axiom thm__FUNCTION : ∀ {A B : Type _} [Nonempty A] [Nonempty B], (@_FUNCTION A B _ _) = (fun r : A -> B -> Prop => fun x : A => @COND B _ (@EXISTSUNIQUE B _ (r x)) (@Classical.epsilon B _ (r x)) (@Classical.epsilon B _ (fun z : B => False)))
-axiom thm_mk_pair_def : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ x : A, ∀ y : B, (@mk_pair A B _ _ x y) = (fun a : A => fun b : B => (a = x) ∧ (b = y))
-axiom thm_PAIR_EXISTS_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∃ x : A -> B -> Prop, ∃ a : A, ∃ b : B, x = (@mk_pair A B _ _ a b)
-axiom thm_REP_ABS_PAIR : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ x : A, ∀ y : B, (@REP_prod A B _ _ (@ABS_prod A B _ _ (@mk_pair A B _ _ x y))) = (@mk_pair A B _ _ x y)
-axiom thm_COMMA_DEF : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ x : A, ∀ y : B, (@prod_mk A B _ _ x y) = (@ABS_prod A B _ _ (@mk_pair A B _ _ x y))
-axiom thm_FST_DEF : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ p : prod A B, (@prod_fst A B _ _ p) = (@Classical.epsilon A _ (fun x : A => ∃ y : B, p = (@prod_mk A B _ _ x y)))
-axiom thm_SND_DEF : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ p : prod A B, (@prod_snd A B _ _ p) = (@Classical.epsilon B _ (fun y : B => ∃ x : A, p = (@prod_mk A B _ _ x y)))
-axiom thm_PAIR_EQ : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ x : A, ∀ y : B, ∀ a : A, ∀ b : B, ((@prod_mk A B _ _ x y) = (@prod_mk A B _ _ a b)) = ((x = a) ∧ (y = b))
-axiom thm_PAIR_SURJECTIVE : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ p : prod A B, ∃ x : A, ∃ y : B, p = (@prod_mk A B _ _ x y)
-axiom thm_FST : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ x : A, ∀ y : B, (@prod_fst A B _ _ (@prod_mk A B _ _ x y)) = x
-axiom thm_SND : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ x : A, ∀ y : B, (@prod_snd A B _ _ (@prod_mk A B _ _ x y)) = y
-axiom thm_PAIR : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ x : prod A B, (@prod_mk A B _ _ (@prod_fst A B _ _ x) (@prod_snd A B _ _ x)) = x
-axiom thm_pair_INDUCT : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : (prod A B) -> Prop, (∀ x : A, ∀ y : B, P (@prod_mk A B _ _ x y)) -> ∀ p : prod A B, P p
-axiom thm_pair_RECURSION : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ PAIR' : A -> B -> C, ∃ fn : (prod A B) -> C, ∀ a0 : A, ∀ a1 : B, (fn (@prod_mk A B _ _ a0 a1)) = (PAIR' a0 a1)
-axiom thm_CURRY_DEF : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ f : (prod A B) -> C, ∀ x : A, ∀ y : B, (@CURRY A B C _ _ _ f x y) = (f (@prod_mk A B _ _ x y))
-axiom thm_UNCURRY_DEF : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ f : A -> B -> C, ∀ x : A, ∀ y : B, (@UNCURRY A B C _ _ _ f (@prod_mk A B _ _ x y)) = (f x y)
-axiom thm_PASSOC_DEF : ∀ {A B C D : Type _} [Nonempty A] [Nonempty B] [Nonempty C] [Nonempty D], ∀ f : (prod (prod A B) C) -> D, ∀ x : A, ∀ y : B, ∀ z : C, (@PASSOC A B C D _ _ _ _ f (@prod_mk A (prod B C) _ _ x (@prod_mk B C _ _ y z))) = (f (@prod_mk (prod A B) C _ _ (@prod_mk A B _ _ x y) z))
-axiom thm_FORALL_PAIR_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : (prod A B) -> Prop, (∀ p : prod A B, P p) = (∀ p1 : A, ∀ p2 : B, P (@prod_mk A B _ _ p1 p2))
-axiom thm_EXISTS_PAIR_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : (prod A B) -> Prop, (∃ p : prod A B, P p) = (∃ p1 : A, ∃ p2 : B, P (@prod_mk A B _ _ p1 p2))
-axiom thm_LAMBDA_PAIR_THM : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ t : (prod A B) -> C, (fun p : prod A B => t p) = (@GABS ((prod A B) -> C) _ (fun f : (prod A B) -> C => ∀ x : A, ∀ y : B, @GEQ C _ (f (@prod_mk A B _ _ x y)) (t (@prod_mk A B _ _ x y))))
-axiom thm_LAMBDA_PAIR : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ f : A -> B -> C, (@GABS ((prod A B) -> C) _ (fun f' : (prod A B) -> C => ∀ x : A, ∀ y : B, @GEQ C _ (f' (@prod_mk A B _ _ x y)) (f x y))) = (fun p : prod A B => f (@prod_fst A B _ _ p) (@prod_snd A B _ _ p))
-axiom thm_LAMBDA_TRIPLE_THM : ∀ {A B C D : Type _} [Nonempty A] [Nonempty B] [Nonempty C] [Nonempty D], ∀ f : (prod A (prod B C)) -> D, (fun t : prod A (prod B C) => f t) = (@GABS ((prod A (prod B C)) -> D) _ (fun f' : (prod A (prod B C)) -> D => ∀ x : A, ∀ y : B, ∀ z : C, @GEQ D _ (f' (@prod_mk A (prod B C) _ _ x (@prod_mk B C _ _ y z))) (f (@prod_mk A (prod B C) _ _ x (@prod_mk B C _ _ y z)))))
-axiom thm_LAMBDA_TRIPLE : ∀ {A B C D : Type _} [Nonempty A] [Nonempty B] [Nonempty C] [Nonempty D], ∀ f : A -> B -> C -> D, (@GABS ((prod A (prod B C)) -> D) _ (fun f' : (prod A (prod B C)) -> D => ∀ x : A, ∀ y : B, ∀ z : C, @GEQ D _ (f' (@prod_mk A (prod B C) _ _ x (@prod_mk B C _ _ y z))) (f x y z))) = (fun t : prod A (prod B C) => f (@prod_fst A (prod B C) _ _ t) (@prod_fst B C _ _ (@prod_snd A (prod B C) _ _ t)) (@prod_snd B C _ _ (@prod_snd A (prod B C) _ _ t)))
-axiom thm_PAIRED_ETA_THM : ∀ {A B C D E : Type _} [Nonempty A] [Nonempty B] [Nonempty C] [Nonempty D] [Nonempty E], (∀ f : (prod A B) -> C, (@GABS ((prod A B) -> C) _ (fun f' : (prod A B) -> C => ∀ x : A, ∀ y : B, @GEQ C _ (f' (@prod_mk A B _ _ x y)) (f (@prod_mk A B _ _ x y)))) = f) ∧ ((∀ f : (prod A (prod B C)) -> D, (@GABS ((prod A (prod B C)) -> D) _ (fun f' : (prod A (prod B C)) -> D => ∀ x : A, ∀ y : B, ∀ z : C, @GEQ D _ (f' (@prod_mk A (prod B C) _ _ x (@prod_mk B C _ _ y z))) (f (@prod_mk A (prod B C) _ _ x (@prod_mk B C _ _ y z))))) = f) ∧ (∀ f : (prod A (prod B (prod C D))) -> E, (@GABS ((prod A (prod B (prod C D))) -> E) _ (fun f' : (prod A (prod B (prod C D))) -> E => ∀ w : A, ∀ x : B, ∀ y : C, ∀ z : D, @GEQ E _ (f' (@prod_mk A (prod B (prod C D)) _ _ w (@prod_mk B (prod C D) _ _ x (@prod_mk C D _ _ y z)))) (f (@prod_mk A (prod B (prod C D)) _ _ w (@prod_mk B (prod C D) _ _ x (@prod_mk C D _ _ y z)))))) = f))
-axiom thm_FORALL_UNCURRY : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : (A -> B -> C) -> Prop, (∀ f : A -> B -> C, P f) = (∀ f : (prod A B) -> C, P (fun a : A => fun b : B => f (@prod_mk A B _ _ a b)))
-axiom thm_EXISTS_UNCURRY : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : (A -> B -> C) -> Prop, (∃ f : A -> B -> C, P f) = (∃ f : (prod A B) -> C, P (fun a : A => fun b : B => f (@prod_mk A B _ _ a b)))
-axiom thm_EXISTS_CURRY : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : ((prod A B) -> C) -> Prop, (∃ f : (prod A B) -> C, P f) = (∃ f : A -> B -> C, P (@GABS ((prod A B) -> C) _ (fun f' : (prod A B) -> C => ∀ a : A, ∀ b : B, @GEQ C _ (f' (@prod_mk A B _ _ a b)) (f a b))))
-axiom thm_FORALL_CURRY : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : ((prod A B) -> C) -> Prop, (∀ f : (prod A B) -> C, P f) = (∀ f : A -> B -> C, P (@GABS ((prod A B) -> C) _ (fun f' : (prod A B) -> C => ∀ a : A, ∀ b : B, @GEQ C _ (f' (@prod_mk A B _ _ a b)) (f a b))))
-axiom thm_FORALL_UNPAIR_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, (∀ x : A, ∀ y : B, P x y) = (∀ z : prod A B, P (@prod_fst A B _ _ z) (@prod_snd A B _ _ z))
-axiom thm_EXISTS_UNPAIR_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, (∃ x : A, ∃ y : B, P x y) = (∃ z : prod A B, P (@prod_fst A B _ _ z) (@prod_snd A B _ _ z))
-axiom thm_FORALL_PAIR_FUN_THM : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : (A -> prod B C) -> Prop, (∀ f : A -> prod B C, P f) = (∀ g : A -> B, ∀ h : A -> C, P (fun a : A => @prod_mk B C _ _ (g a) (h a)))
-axiom thm_EXISTS_PAIR_FUN_THM : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : (A -> prod B C) -> Prop, (∃ f : A -> prod B C, P f) = (∃ g : A -> B, ∃ h : A -> C, P (fun a : A => @prod_mk B C _ _ (g a) (h a)))
-axiom thm_FORALL_UNPAIR_FUN_THM : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : (A -> B) -> (A -> C) -> Prop, (∀ f : A -> B, ∀ g : A -> C, P f g) = (∀ h : A -> prod B C, P (@o A (prod B C) B _ _ _ (@prod_fst B C _ _) h) (@o A (prod B C) C _ _ _ (@prod_snd B C _ _) h))
-axiom thm_EXISTS_UNPAIR_FUN_THM : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : (A -> B) -> (A -> C) -> Prop, (∃ f : A -> B, ∃ g : A -> C, P f g) = (∃ h : A -> prod B C, P (@o A (prod B C) B _ _ _ (@prod_fst B C _ _) h) (@o A (prod B C) C _ _ _ (@prod_snd B C _ _) h))
-axiom thm_EXISTS_SWAP_FUN_THM : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : (A -> B -> C) -> Prop, (∃ f : A -> B -> C, P f) = (∃ f : B -> A -> C, P (fun a : A => fun b : B => f b a))
-axiom thm_FORALL_PAIRED_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, (FORALL (@GABS ((prod A B) -> Prop) _ (fun f : (prod A B) -> Prop => ∀ x : A, ∀ y : B, @GEQ Prop _ (f (@prod_mk A B _ _ x y)) (P x y)))) = (∀ x : A, ∀ y : B, P x y)
-axiom thm_EXISTS_PAIRED_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, (EXISTS (@GABS ((prod A B) -> Prop) _ (fun f : (prod A B) -> Prop => ∀ x : A, ∀ y : B, @GEQ Prop _ (f (@prod_mk A B _ _ x y)) (P x y)))) = (∃ x : A, ∃ y : B, P x y)
-axiom thm_FORALL_TRIPLED_THM : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : A -> B -> C -> Prop, (FORALL (@GABS ((prod A (prod B C)) -> Prop) _ (fun f : (prod A (prod B C)) -> Prop => ∀ x : A, ∀ y : B, ∀ z : C, @GEQ Prop _ (f (@prod_mk A (prod B C) _ _ x (@prod_mk B C _ _ y z))) (P x y z)))) = (∀ x : A, ∀ y : B, ∀ z : C, P x y z)
-axiom thm_EXISTS_TRIPLED_THM : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : A -> B -> C -> Prop, (EXISTS (@GABS ((prod A (prod B C)) -> Prop) _ (fun f : (prod A (prod B C)) -> Prop => ∀ x : A, ∀ y : B, ∀ z : C, @GEQ Prop _ (f (@prod_mk A (prod B C) _ _ x (@prod_mk B C _ _ y z))) (P x y z)))) = (∃ x : A, ∃ y : B, ∃ z : C, P x y z)
-axiom thm_CHOICE_UNPAIR_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, (@Classical.epsilon (prod A B) _ (@GABS ((prod A B) -> Prop) _ (fun f : (prod A B) -> Prop => ∀ x : A, ∀ y : B, @GEQ Prop _ (f (@prod_mk A B _ _ x y)) (P x y)))) = (@Classical.epsilon (prod A B) _ (fun p : prod A B => P (@prod_fst A B _ _ p) (@prod_snd A B _ _ p)))
-axiom thm_CHOICE_PAIRED_THM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, ∀ Q : (prod A B) -> Prop, ((∃ x : A, ∃ y : B, P x y) ∧ (∀ x : A, ∀ y : B, (P x y) -> Q (@prod_mk A B _ _ x y))) -> Q (@Classical.epsilon (prod A B) _ (@GABS ((prod A B) -> Prop) _ (fun f : (prod A B) -> Prop => ∀ x : A, ∀ y : B, @GEQ Prop _ (f (@prod_mk A B _ _ x y)) (P x y))))
-axiom thm_ONE_ONE : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, (@ONE_ONE A B _ _ f) = (∀ x1 : A, ∀ x2 : A, ((f x1) = (f x2)) -> x1 = x2)
-axiom thm_ONTO : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, (@ONTO A B _ _ f) = (∀ y : B, ∃ x : A, y = (f x))
-axiom thm_INFINITY_AX : ∃ f : ind -> ind, (@ONE_ONE ind ind _ _ f) ∧ (¬ (@ONTO ind ind _ _ f))
-axiom thm_IND_SUC_0_EXISTS : ∃ f : ind -> ind, ∃ z : ind, (∀ x1 : ind, ∀ x2 : ind, ((f x1) = (f x2)) = (x1 = x2)) ∧ (∀ x : ind, ¬ ((f x) = z))
-axiom thm_NUM_REP_RULES : (NUM_REP IND_0) ∧ (∀ i : ind, (NUM_REP i) -> NUM_REP (IND_SUC i))
-axiom thm_NUM_REP_CASES : ∀ a : ind, (NUM_REP a) = ((a = IND_0) ∨ (∃ i : ind, (a = (IND_SUC i)) ∧ (NUM_REP i)))
-axiom thm_NUM_REP_INDUCT : ∀ NUM_REP' : ind -> Prop, ((NUM_REP' IND_0) ∧ (∀ i : ind, (NUM_REP' i) -> NUM_REP' (IND_SUC i))) -> ∀ a : ind, (NUM_REP a) -> NUM_REP' a
-axiom thm_ZERO_DEF : Nat.zero = (mk_num IND_0)
-axiom thm_SUC_DEF : ∀ n : Nat, (Nat.succ n) = (mk_num (IND_SUC (dest_num n)))
-axiom thm_SUC_INJ : ∀ m : Nat, ∀ n : Nat, ((Nat.succ m) = (Nat.succ n)) = (m = n)
-axiom thm_NOT_SUC : ∀ n : Nat, ¬ ((Nat.succ n) = (NUMERAL Nat.zero))
-axiom thm_num_INDUCTION : ∀ P : Nat -> Prop, ((P (NUMERAL Nat.zero)) ∧ (∀ n : Nat, (P n) -> P (Nat.succ n))) -> ∀ n : Nat, P n
-axiom thm_num_Axiom : ∀ {A : Type _} [Nonempty A], ∀ e : A, ∀ f : A -> Nat -> A, @EXISTSUNIQUE (Nat -> A) _ (fun fn : Nat -> A => ((fn (NUMERAL Nat.zero)) = e) ∧ (∀ n : Nat, (fn (Nat.succ n)) = (f (fn n) n)))
-axiom thm_num_CASES : ∀ m : Nat, (m = (NUMERAL Nat.zero)) ∨ (∃ n : Nat, m = (Nat.succ n))
-axiom thm_PRE : ((Nat.pred (NUMERAL Nat.zero)) = (NUMERAL Nat.zero)) ∧ (∀ n : Nat, (Nat.pred (Nat.succ n)) = n)
-axiom thm_ADD : (∀ n : Nat, (Nat.add (NUMERAL Nat.zero) n) = n) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.add (Nat.succ m) n) = (Nat.succ (Nat.add m n)))
-axiom thm_ADD_0 : ∀ m : Nat, (Nat.add m (NUMERAL Nat.zero)) = m
-axiom thm_ADD_SUC : ∀ m : Nat, ∀ n : Nat, (Nat.add m (Nat.succ n)) = (Nat.succ (Nat.add m n))
-axiom thm_ADD_CLAUSES : (∀ n : Nat, (Nat.add (NUMERAL Nat.zero) n) = n) ∧ ((∀ m : Nat, (Nat.add m (NUMERAL Nat.zero)) = m) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.add (Nat.succ m) n) = (Nat.succ (Nat.add m n))) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.add m (Nat.succ n)) = (Nat.succ (Nat.add m n)))))
-axiom thm_ADD_SYM : ∀ m : Nat, ∀ n : Nat, (Nat.add m n) = (Nat.add n m)
-axiom thm_ADD_ASSOC : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.add m (Nat.add n p)) = (Nat.add (Nat.add m n) p)
-axiom thm_ADD_AC : ∀ (n : Nat) (m : Nat) (p : Nat), ((Nat.add m n) = (Nat.add n m)) ∧ (((Nat.add (Nat.add m n) p) = (Nat.add m (Nat.add n p))) ∧ ((Nat.add m (Nat.add n p)) = (Nat.add n (Nat.add m p))))
-axiom thm_ADD_EQ_0 : ∀ m : Nat, ∀ n : Nat, ((Nat.add m n) = (NUMERAL Nat.zero)) = ((m = (NUMERAL Nat.zero)) ∧ (n = (NUMERAL Nat.zero)))
-axiom thm_EQ_ADD_LCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((Nat.add m n) = (Nat.add m p)) = (n = p)
-axiom thm_EQ_ADD_RCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((Nat.add m p) = (Nat.add n p)) = (m = n)
-axiom thm_EQ_ADD_LCANCEL_0 : ∀ m : Nat, ∀ n : Nat, ((Nat.add m n) = m) = (n = (NUMERAL Nat.zero))
-axiom thm_EQ_ADD_RCANCEL_0 : ∀ m : Nat, ∀ n : Nat, ((Nat.add m n) = n) = (m = (NUMERAL Nat.zero))
-axiom thm_BIT0 : ∀ n : Nat, (BIT0 n) = (Nat.add n n)
-axiom thm_BIT1 : ∀ n : Nat, (BIT1 n) = (Nat.succ (Nat.add n n))
-axiom thm_BIT0_THM : ∀ n : Nat, (NUMERAL (BIT0 n)) = (Nat.add (NUMERAL n) (NUMERAL n))
-axiom thm_BIT1_THM : ∀ n : Nat, (NUMERAL (BIT1 n)) = (Nat.succ (Nat.add (NUMERAL n) (NUMERAL n)))
-axiom thm_ONE : (NUMERAL (BIT1 Nat.zero)) = (Nat.succ (NUMERAL Nat.zero))
-axiom thm_TWO : (NUMERAL (BIT0 (BIT1 Nat.zero))) = (Nat.succ (NUMERAL (BIT1 Nat.zero)))
-axiom thm_ADD1 : ∀ m : Nat, (Nat.succ m) = (Nat.add m (NUMERAL (BIT1 Nat.zero)))
-axiom thm_MULT : (∀ n : Nat, (Nat.mul (NUMERAL Nat.zero) n) = (NUMERAL Nat.zero)) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.mul (Nat.succ m) n) = (Nat.add (Nat.mul m n) n))
-axiom thm_MULT_0 : ∀ m : Nat, (Nat.mul m (NUMERAL Nat.zero)) = (NUMERAL Nat.zero)
-axiom thm_MULT_SUC : ∀ m : Nat, ∀ n : Nat, (Nat.mul m (Nat.succ n)) = (Nat.add m (Nat.mul m n))
-axiom thm_MULT_CLAUSES : (∀ n : Nat, (Nat.mul (NUMERAL Nat.zero) n) = (NUMERAL Nat.zero)) ∧ ((∀ m : Nat, (Nat.mul m (NUMERAL Nat.zero)) = (NUMERAL Nat.zero)) ∧ ((∀ n : Nat, (Nat.mul (NUMERAL (BIT1 Nat.zero)) n) = n) ∧ ((∀ m : Nat, (Nat.mul m (NUMERAL (BIT1 Nat.zero))) = m) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.mul (Nat.succ m) n) = (Nat.add (Nat.mul m n) n)) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.mul m (Nat.succ n)) = (Nat.add m (Nat.mul m n)))))))
-axiom thm_MULT_SYM : ∀ m : Nat, ∀ n : Nat, (Nat.mul m n) = (Nat.mul n m)
-axiom thm_LEFT_ADD_DISTRIB : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mul m (Nat.add n p)) = (Nat.add (Nat.mul m n) (Nat.mul m p))
-axiom thm_RIGHT_ADD_DISTRIB : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mul (Nat.add m n) p) = (Nat.add (Nat.mul m p) (Nat.mul n p))
-axiom thm_MULT_ASSOC : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mul m (Nat.mul n p)) = (Nat.mul (Nat.mul m n) p)
-axiom thm_MULT_AC : ∀ (n : Nat) (m : Nat) (p : Nat), ((Nat.mul m n) = (Nat.mul n m)) ∧ (((Nat.mul (Nat.mul m n) p) = (Nat.mul m (Nat.mul n p))) ∧ ((Nat.mul m (Nat.mul n p)) = (Nat.mul n (Nat.mul m p))))
-axiom thm_MULT_EQ_0 : ∀ m : Nat, ∀ n : Nat, ((Nat.mul m n) = (NUMERAL Nat.zero)) = ((m = (NUMERAL Nat.zero)) ∨ (n = (NUMERAL Nat.zero)))
-axiom thm_EQ_MULT_LCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((Nat.mul m n) = (Nat.mul m p)) = ((m = (NUMERAL Nat.zero)) ∨ (n = p))
-axiom thm_EQ_MULT_RCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((Nat.mul m p) = (Nat.mul n p)) = ((m = n) ∨ (p = (NUMERAL Nat.zero)))
-axiom thm_MULT_2 : ∀ n : Nat, (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) n) = (Nat.add n n)
-axiom thm_MULT_EQ_1 : ∀ m : Nat, ∀ n : Nat, ((Nat.mul m n) = (NUMERAL (BIT1 Nat.zero))) = ((m = (NUMERAL (BIT1 Nat.zero))) ∧ (n = (NUMERAL (BIT1 Nat.zero))))
-axiom thm_EXP : (∀ m : Nat, (Nat.pow m (NUMERAL Nat.zero)) = (NUMERAL (BIT1 Nat.zero))) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.pow m (Nat.succ n)) = (Nat.mul m (Nat.pow m n)))
-axiom thm_EXP_EQ_0 : ∀ m : Nat, ∀ n : Nat, ((Nat.pow m n) = (NUMERAL Nat.zero)) = ((m = (NUMERAL Nat.zero)) ∧ (¬ (n = (NUMERAL Nat.zero))))
-axiom thm_EXP_EQ_1 : ∀ x : Nat, ∀ n : Nat, ((Nat.pow x n) = (NUMERAL (BIT1 Nat.zero))) = ((x = (NUMERAL (BIT1 Nat.zero))) ∨ (n = (NUMERAL Nat.zero)))
-axiom thm_EXP_ZERO : ∀ n : Nat, (Nat.pow (NUMERAL Nat.zero) n) = (@COND Nat _ (n = (NUMERAL Nat.zero)) (NUMERAL (BIT1 Nat.zero)) (NUMERAL Nat.zero))
-axiom thm_EXP_ADD : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.pow m (Nat.add n p)) = (Nat.mul (Nat.pow m n) (Nat.pow m p))
-axiom thm_EXP_ONE : ∀ n : Nat, (Nat.pow (NUMERAL (BIT1 Nat.zero)) n) = (NUMERAL (BIT1 Nat.zero))
-axiom thm_EXP_1 : ∀ n : Nat, (Nat.pow n (NUMERAL (BIT1 Nat.zero))) = n
-axiom thm_EXP_2 : ∀ n : Nat, (Nat.pow n (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (Nat.mul n n)
-axiom thm_MULT_EXP : ∀ p : Nat, ∀ m : Nat, ∀ n : Nat, (Nat.pow (Nat.mul m n) p) = (Nat.mul (Nat.pow m p) (Nat.pow n p))
-axiom thm_EXP_MULT : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.pow m (Nat.mul n p)) = (Nat.pow (Nat.pow m n) p)
-axiom thm_EXP_EXP : ∀ x : Nat, ∀ m : Nat, ∀ n : Nat, (Nat.pow (Nat.pow x m) n) = (Nat.pow x (Nat.mul m n))
-axiom thm_LE : (∀ m : Nat, (Nat.le m (NUMERAL Nat.zero)) = (m = (NUMERAL Nat.zero))) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.le m (Nat.succ n)) = ((m = (Nat.succ n)) ∨ (Nat.le m n)))
-axiom thm_LT : (∀ m : Nat, (Nat.lt m (NUMERAL Nat.zero)) = False) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.lt m (Nat.succ n)) = ((m = n) ∨ (Nat.lt m n)))
-axiom thm_GE : ∀ n : Nat, ∀ m : Nat, (GE.ge m n) = (Nat.le n m)
-axiom thm_GT : ∀ n : Nat, ∀ m : Nat, (GT.gt m n) = (Nat.lt n m)
-axiom thm_MAX : ∀ m : Nat, ∀ n : Nat, (Nat.max m n) = (@COND Nat _ (Nat.le m n) n m)
-axiom thm_MIN : ∀ m : Nat, ∀ n : Nat, (Nat.min m n) = (@COND Nat _ (Nat.le m n) m n)
-axiom thm_LE_SUC_LT : ∀ m : Nat, ∀ n : Nat, (Nat.le (Nat.succ m) n) = (Nat.lt m n)
-axiom thm_LT_SUC_LE : ∀ m : Nat, ∀ n : Nat, (Nat.lt m (Nat.succ n)) = (Nat.le m n)
-axiom thm_LE_SUC : ∀ m : Nat, ∀ n : Nat, (Nat.le (Nat.succ m) (Nat.succ n)) = (Nat.le m n)
-axiom thm_LT_SUC : ∀ m : Nat, ∀ n : Nat, (Nat.lt (Nat.succ m) (Nat.succ n)) = (Nat.lt m n)
-axiom thm_LE_0 : ∀ n : Nat, Nat.le (NUMERAL Nat.zero) n
-axiom thm_LT_0 : ∀ n : Nat, Nat.lt (NUMERAL Nat.zero) (Nat.succ n)
-axiom thm_LE_REFL : ∀ n : Nat, Nat.le n n
-axiom thm_LT_REFL : ∀ n : Nat, ¬ (Nat.lt n n)
-axiom thm_LT_IMP_NE : ∀ m : Nat, ∀ n : Nat, (Nat.lt m n) -> ¬ (m = n)
-axiom thm_LE_ANTISYM : ∀ m : Nat, ∀ n : Nat, ((Nat.le m n) ∧ (Nat.le n m)) = (m = n)
-axiom thm_LT_ANTISYM : ∀ m : Nat, ∀ n : Nat, ¬ ((Nat.lt m n) ∧ (Nat.lt n m))
-axiom thm_LET_ANTISYM : ∀ m : Nat, ∀ n : Nat, ¬ ((Nat.le m n) ∧ (Nat.lt n m))
-axiom thm_LTE_ANTISYM : ∀ m : Nat, ∀ n : Nat, ¬ ((Nat.lt m n) ∧ (Nat.le n m))
-axiom thm_LE_TRANS : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((Nat.le m n) ∧ (Nat.le n p)) -> Nat.le m p
-axiom thm_LT_TRANS : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((Nat.lt m n) ∧ (Nat.lt n p)) -> Nat.lt m p
-axiom thm_LET_TRANS : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((Nat.le m n) ∧ (Nat.lt n p)) -> Nat.lt m p
-axiom thm_LTE_TRANS : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((Nat.lt m n) ∧ (Nat.le n p)) -> Nat.lt m p
-axiom thm_LE_CASES : ∀ m : Nat, ∀ n : Nat, (Nat.le m n) ∨ (Nat.le n m)
-axiom thm_LT_CASES : ∀ m : Nat, ∀ n : Nat, (Nat.lt m n) ∨ ((Nat.lt n m) ∨ (m = n))
-axiom thm_LET_CASES : ∀ m : Nat, ∀ n : Nat, (Nat.le m n) ∨ (Nat.lt n m)
-axiom thm_LTE_CASES : ∀ m : Nat, ∀ n : Nat, (Nat.lt m n) ∨ (Nat.le n m)
-axiom thm_LE_LT : ∀ m : Nat, ∀ n : Nat, (Nat.le m n) = ((Nat.lt m n) ∨ (m = n))
-axiom thm_LT_LE : ∀ m : Nat, ∀ n : Nat, (Nat.lt m n) = ((Nat.le m n) ∧ (¬ (m = n)))
-axiom thm_NOT_LE : ∀ m : Nat, ∀ n : Nat, (¬ (Nat.le m n)) = (Nat.lt n m)
-axiom thm_NOT_LT : ∀ m : Nat, ∀ n : Nat, (¬ (Nat.lt m n)) = (Nat.le n m)
-axiom thm_LT_IMP_LE : ∀ m : Nat, ∀ n : Nat, (Nat.lt m n) -> Nat.le m n
-axiom thm_EQ_IMP_LE : ∀ m : Nat, ∀ n : Nat, (m = n) -> Nat.le m n
-axiom thm_LT_NZ : ∀ n : Nat, (Nat.lt (NUMERAL Nat.zero) n) = (¬ (n = (NUMERAL Nat.zero)))
-axiom thm_LE_1 : (∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> Nat.lt (NUMERAL Nat.zero) n) ∧ ((∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> Nat.le (NUMERAL (BIT1 Nat.zero)) n) ∧ ((∀ n : Nat, (Nat.lt (NUMERAL Nat.zero) n) -> ¬ (n = (NUMERAL Nat.zero))) ∧ ((∀ n : Nat, (Nat.lt (NUMERAL Nat.zero) n) -> Nat.le (NUMERAL (BIT1 Nat.zero)) n) ∧ ((∀ n : Nat, (Nat.le (NUMERAL (BIT1 Nat.zero)) n) -> Nat.lt (NUMERAL Nat.zero) n) ∧ (∀ n : Nat, (Nat.le (NUMERAL (BIT1 Nat.zero)) n) -> ¬ (n = (NUMERAL Nat.zero)))))))
-axiom thm_LE_EXISTS : ∀ m : Nat, ∀ n : Nat, (Nat.le m n) = (∃ d : Nat, n = (Nat.add m d))
-axiom thm_LT_EXISTS : ∀ m : Nat, ∀ n : Nat, (Nat.lt m n) = (∃ d : Nat, n = (Nat.add m (Nat.succ d)))
-axiom thm_LE_ADD : ∀ m : Nat, ∀ n : Nat, Nat.le m (Nat.add m n)
-axiom thm_LE_ADDR : ∀ m : Nat, ∀ n : Nat, Nat.le n (Nat.add m n)
-axiom thm_LT_ADD : ∀ m : Nat, ∀ n : Nat, (Nat.lt m (Nat.add m n)) = (Nat.lt (NUMERAL Nat.zero) n)
-axiom thm_LT_ADDR : ∀ m : Nat, ∀ n : Nat, (Nat.lt n (Nat.add m n)) = (Nat.lt (NUMERAL Nat.zero) m)
-axiom thm_LE_ADD_LCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.le (Nat.add m n) (Nat.add m p)) = (Nat.le n p)
-axiom thm_LE_ADD_RCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.le (Nat.add m p) (Nat.add n p)) = (Nat.le m n)
-axiom thm_LT_ADD_LCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.lt (Nat.add m n) (Nat.add m p)) = (Nat.lt n p)
-axiom thm_LT_ADD_RCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.lt (Nat.add m p) (Nat.add n p)) = (Nat.lt m n)
-axiom thm_LE_ADD2 : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ∀ q : Nat, ((Nat.le m p) ∧ (Nat.le n q)) -> Nat.le (Nat.add m n) (Nat.add p q)
-axiom thm_LET_ADD2 : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ∀ q : Nat, ((Nat.le m p) ∧ (Nat.lt n q)) -> Nat.lt (Nat.add m n) (Nat.add p q)
-axiom thm_LTE_ADD2 : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ∀ q : Nat, ((Nat.lt m p) ∧ (Nat.le n q)) -> Nat.lt (Nat.add m n) (Nat.add p q)
-axiom thm_LT_ADD2 : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ∀ q : Nat, ((Nat.lt m p) ∧ (Nat.lt n q)) -> Nat.lt (Nat.add m n) (Nat.add p q)
-axiom thm_LT_MULT : ∀ m : Nat, ∀ n : Nat, (Nat.lt (NUMERAL Nat.zero) (Nat.mul m n)) = ((Nat.lt (NUMERAL Nat.zero) m) ∧ (Nat.lt (NUMERAL Nat.zero) n))
-axiom thm_LE_MULT2 : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ∀ q : Nat, ((Nat.le m n) ∧ (Nat.le p q)) -> Nat.le (Nat.mul m p) (Nat.mul n q)
-axiom thm_LT_LMULT : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((¬ (m = (NUMERAL Nat.zero))) ∧ (Nat.lt n p)) -> Nat.lt (Nat.mul m n) (Nat.mul m p)
-axiom thm_LE_MULT_LCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.le (Nat.mul m n) (Nat.mul m p)) = ((m = (NUMERAL Nat.zero)) ∨ (Nat.le n p))
-axiom thm_LE_MULT_RCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.le (Nat.mul m p) (Nat.mul n p)) = ((Nat.le m n) ∨ (p = (NUMERAL Nat.zero)))
-axiom thm_LT_MULT_LCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.lt (Nat.mul m n) (Nat.mul m p)) = ((¬ (m = (NUMERAL Nat.zero))) ∧ (Nat.lt n p))
-axiom thm_LT_MULT_RCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.lt (Nat.mul m p) (Nat.mul n p)) = ((Nat.lt m n) ∧ (¬ (p = (NUMERAL Nat.zero))))
-axiom thm_LT_MULT2 : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ∀ q : Nat, ((Nat.lt m n) ∧ (Nat.lt p q)) -> Nat.lt (Nat.mul m p) (Nat.mul n q)
-axiom thm_LE_SQUARE_REFL : ∀ n : Nat, Nat.le n (Nat.mul n n)
-axiom thm_LT_POW2_REFL : ∀ n : Nat, Nat.lt n (Nat.pow (NUMERAL (BIT0 (BIT1 Nat.zero))) n)
-axiom thm_WLOG_LE : ∀ (P : Nat -> Nat -> Prop), ((∀ m : Nat, ∀ n : Nat, (P m n) = (P n m)) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.le m n) -> P m n)) -> ∀ m : Nat, ∀ n : Nat, P m n
-axiom thm_WLOG_LT : ∀ (P : Nat -> Nat -> Prop), ((∀ m : Nat, P m m) ∧ ((∀ m : Nat, ∀ n : Nat, (P m n) = (P n m)) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.lt m n) -> P m n))) -> ∀ m : Nat, ∀ y : Nat, P m y
-axiom thm_WLOG_LE_3 : ∀ P : Nat -> Nat -> Nat -> Prop, ((∀ x : Nat, ∀ y : Nat, ∀ z : Nat, (P x y z) -> (P y x z) ∧ (P x z y)) ∧ (∀ x : Nat, ∀ y : Nat, ∀ z : Nat, ((Nat.le x y) ∧ (Nat.le y z)) -> P x y z)) -> ∀ x : Nat, ∀ y : Nat, ∀ z : Nat, P x y z
-axiom thm_num_WF : ∀ P : Nat -> Prop, (∀ n : Nat, (∀ m : Nat, (Nat.lt m n) -> P m) -> P n) -> ∀ n : Nat, P n
-axiom thm_num_WOP : ∀ P : Nat -> Prop, (∃ n : Nat, P n) = (∃ n : Nat, (P n) ∧ (∀ m : Nat, (Nat.lt m n) -> ¬ (P m)))
-axiom thm_num_MAX : ∀ P : Nat -> Prop, ((∃ x : Nat, P x) ∧ (∃ M : Nat, ∀ x : Nat, (P x) -> Nat.le x M)) = (∃ m : Nat, (P m) ∧ (∀ x : Nat, (P x) -> Nat.le x m))
-axiom thm_LE_INDUCT : ∀ P : Nat -> Nat -> Prop, ((∀ m : Nat, P m m) ∧ (∀ m : Nat, ∀ n : Nat, ((Nat.le m n) ∧ (P m n)) -> P m (Nat.succ n))) -> ∀ m : Nat, ∀ n : Nat, (Nat.le m n) -> P m n
-axiom thm_num_INDUCTION_DOWN : ∀ P : Nat -> Prop, ∀ m : Nat, ((∀ n : Nat, (Nat.le m n) -> P n) ∧ (∀ n : Nat, ((Nat.lt n m) ∧ (P (Nat.add n (NUMERAL (BIT1 Nat.zero))))) -> P n)) -> ∀ n : Nat, P n
-axiom thm_EVEN : ((EVEN (NUMERAL Nat.zero)) = True) ∧ (∀ n : Nat, (EVEN (Nat.succ n)) = (¬ (EVEN n)))
-axiom thm_ODD : ((ODD (NUMERAL Nat.zero)) = False) ∧ (∀ n : Nat, (ODD (Nat.succ n)) = (¬ (ODD n)))
-axiom thm_NOT_EVEN : ∀ n : Nat, (¬ (EVEN n)) = (ODD n)
-axiom thm_NOT_ODD : ∀ n : Nat, (¬ (ODD n)) = (EVEN n)
-axiom thm_EVEN_OR_ODD : ∀ n : Nat, (EVEN n) ∨ (ODD n)
-axiom thm_EVEN_AND_ODD : ∀ n : Nat, ¬ ((EVEN n) ∧ (ODD n))
-axiom thm_EVEN_ADD : ∀ m : Nat, ∀ n : Nat, (EVEN (Nat.add m n)) = ((EVEN m) = (EVEN n))
-axiom thm_EVEN_MULT : ∀ m : Nat, ∀ n : Nat, (EVEN (Nat.mul m n)) = ((EVEN m) ∨ (EVEN n))
-axiom thm_EVEN_EXP : ∀ m : Nat, ∀ n : Nat, (EVEN (Nat.pow m n)) = ((EVEN m) ∧ (¬ (n = (NUMERAL Nat.zero))))
-axiom thm_ODD_ADD : ∀ m : Nat, ∀ n : Nat, (ODD (Nat.add m n)) = (¬ ((ODD m) = (ODD n)))
-axiom thm_ODD_MULT : ∀ m : Nat, ∀ n : Nat, (ODD (Nat.mul m n)) = ((ODD m) ∧ (ODD n))
-axiom thm_ODD_EXP : ∀ m : Nat, ∀ n : Nat, (ODD (Nat.pow m n)) = ((ODD m) ∨ (n = (NUMERAL Nat.zero)))
-axiom thm_EVEN_DOUBLE : ∀ n : Nat, EVEN (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) n)
-axiom thm_ODD_DOUBLE : ∀ n : Nat, ODD (Nat.succ (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) n))
-axiom thm_EVEN_EXISTS_LEMMA : ∀ n : Nat, ((EVEN n) -> ∃ m : Nat, n = (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) m)) ∧ ((¬ (EVEN n)) -> ∃ m : Nat, n = (Nat.succ (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) m)))
-axiom thm_EVEN_EXISTS : ∀ n : Nat, (EVEN n) = (∃ m : Nat, n = (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) m))
-axiom thm_ODD_EXISTS : ∀ n : Nat, (ODD n) = (∃ m : Nat, n = (Nat.succ (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) m)))
-axiom thm_EVEN_ODD_DECOMPOSITION : ∀ n : Nat, (∃ k : Nat, ∃ m : Nat, (ODD m) ∧ (n = (Nat.mul (Nat.pow (NUMERAL (BIT0 (BIT1 Nat.zero))) k) m))) = (¬ (n = (NUMERAL Nat.zero)))
-axiom thm_SUB : (∀ m : Nat, (Nat.sub m (NUMERAL Nat.zero)) = m) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.sub m (Nat.succ n)) = (Nat.pred (Nat.sub m n)))
-axiom thm_SUB_0 : ∀ m : Nat, ((Nat.sub (NUMERAL Nat.zero) m) = (NUMERAL Nat.zero)) ∧ ((Nat.sub m (NUMERAL Nat.zero)) = m)
-axiom thm_SUB_PRESUC : ∀ m : Nat, ∀ n : Nat, (Nat.pred (Nat.sub (Nat.succ m) n)) = (Nat.sub m n)
-axiom thm_SUB_SUC : ∀ m : Nat, ∀ n : Nat, (Nat.sub (Nat.succ m) (Nat.succ n)) = (Nat.sub m n)
-axiom thm_SUB_REFL : ∀ n : Nat, (Nat.sub n n) = (NUMERAL Nat.zero)
-axiom thm_ADD_SUB : ∀ m : Nat, ∀ n : Nat, (Nat.sub (Nat.add m n) n) = m
-axiom thm_ADD_SUB2 : ∀ m : Nat, ∀ n : Nat, (Nat.sub (Nat.add m n) m) = n
-axiom thm_SUB_EQ_0 : ∀ m : Nat, ∀ n : Nat, ((Nat.sub m n) = (NUMERAL Nat.zero)) = (Nat.le m n)
-axiom thm_ADD_SUBR2 : ∀ m : Nat, ∀ n : Nat, (Nat.sub m (Nat.add m n)) = (NUMERAL Nat.zero)
-axiom thm_ADD_SUBR : ∀ m : Nat, ∀ n : Nat, (Nat.sub n (Nat.add m n)) = (NUMERAL Nat.zero)
-axiom thm_SUB_ADD : ∀ m : Nat, ∀ n : Nat, (Nat.le n m) -> (Nat.add (Nat.sub m n) n) = m
-axiom thm_SUB_ADD_LCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.sub (Nat.add m n) (Nat.add m p)) = (Nat.sub n p)
-axiom thm_SUB_ADD_RCANCEL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.sub (Nat.add m p) (Nat.add n p)) = (Nat.sub m n)
-axiom thm_LEFT_SUB_DISTRIB : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mul m (Nat.sub n p)) = (Nat.sub (Nat.mul m n) (Nat.mul m p))
-axiom thm_RIGHT_SUB_DISTRIB : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mul (Nat.sub m n) p) = (Nat.sub (Nat.mul m p) (Nat.mul n p))
-axiom thm_SUC_SUB1 : ∀ n : Nat, (Nat.sub (Nat.succ n) (NUMERAL (BIT1 Nat.zero))) = n
-axiom thm_EVEN_SUB : ∀ m : Nat, ∀ n : Nat, (EVEN (Nat.sub m n)) = ((Nat.le m n) ∨ ((EVEN m) = (EVEN n)))
-axiom thm_ODD_SUB : ∀ m : Nat, ∀ n : Nat, (ODD (Nat.sub m n)) = ((Nat.lt n m) ∧ (¬ ((ODD m) = (ODD n))))
-axiom thm_FACT : ((Nat.factorial (NUMERAL Nat.zero)) = (NUMERAL (BIT1 Nat.zero))) ∧ (∀ n : Nat, (Nat.factorial (Nat.succ n)) = (Nat.mul (Nat.succ n) (Nat.factorial n)))
-axiom thm_FACT_LT : ∀ n : Nat, Nat.lt (NUMERAL Nat.zero) (Nat.factorial n)
-axiom thm_FACT_LE : ∀ n : Nat, Nat.le (NUMERAL (BIT1 Nat.zero)) (Nat.factorial n)
-axiom thm_FACT_NZ : ∀ n : Nat, ¬ ((Nat.factorial n) = (NUMERAL Nat.zero))
-axiom thm_FACT_MONO : ∀ m : Nat, ∀ n : Nat, (Nat.le m n) -> Nat.le (Nat.factorial m) (Nat.factorial n)
-axiom thm_EXP_LT_0 : ∀ n : Nat, ∀ x : Nat, (Nat.lt (NUMERAL Nat.zero) (Nat.pow x n)) = ((¬ (x = (NUMERAL Nat.zero))) ∨ (n = (NUMERAL Nat.zero)))
-axiom thm_LT_EXP : ∀ x : Nat, ∀ m : Nat, ∀ n : Nat, (Nat.lt (Nat.pow x m) (Nat.pow x n)) = (((Nat.le (NUMERAL (BIT0 (BIT1 Nat.zero))) x) ∧ (Nat.lt m n)) ∨ ((x = (NUMERAL Nat.zero)) ∧ ((¬ (m = (NUMERAL Nat.zero))) ∧ (n = (NUMERAL Nat.zero)))))
-axiom thm_LE_EXP : ∀ x : Nat, ∀ m : Nat, ∀ n : Nat, (Nat.le (Nat.pow x m) (Nat.pow x n)) = (@COND Prop _ (x = (NUMERAL Nat.zero)) ((m = (NUMERAL Nat.zero)) -> n = (NUMERAL Nat.zero)) ((x = (NUMERAL (BIT1 Nat.zero))) ∨ (Nat.le m n)))
-axiom thm_EQ_EXP : ∀ x : Nat, ∀ m : Nat, ∀ n : Nat, ((Nat.pow x m) = (Nat.pow x n)) = (@COND Prop _ (x = (NUMERAL Nat.zero)) ((m = (NUMERAL Nat.zero)) = (n = (NUMERAL Nat.zero))) ((x = (NUMERAL (BIT1 Nat.zero))) ∨ (m = n)))
-axiom thm_EXP_MONO_LE_IMP : ∀ x : Nat, ∀ y : Nat, ∀ n : Nat, (Nat.le x y) -> Nat.le (Nat.pow x n) (Nat.pow y n)
-axiom thm_EXP_MONO_LT_IMP : ∀ x : Nat, ∀ y : Nat, ∀ n : Nat, ((Nat.lt x y) ∧ (¬ (n = (NUMERAL Nat.zero)))) -> Nat.lt (Nat.pow x n) (Nat.pow y n)
-axiom thm_EXP_MONO_LE : ∀ x : Nat, ∀ y : Nat, ∀ n : Nat, (Nat.le (Nat.pow x n) (Nat.pow y n)) = ((Nat.le x y) ∨ (n = (NUMERAL Nat.zero)))
-axiom thm_EXP_MONO_LT : ∀ x : Nat, ∀ y : Nat, ∀ n : Nat, (Nat.lt (Nat.pow x n) (Nat.pow y n)) = ((Nat.lt x y) ∧ (¬ (n = (NUMERAL Nat.zero))))
-axiom thm_EXP_MONO_EQ : ∀ x : Nat, ∀ y : Nat, ∀ n : Nat, ((Nat.pow x n) = (Nat.pow y n)) = ((x = y) ∨ (n = (NUMERAL Nat.zero)))
-axiom thm_DIVMOD_EXIST : ∀ m : Nat, ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> ∃ q : Nat, ∃ r : Nat, (m = (Nat.add (Nat.mul q n) r)) ∧ (Nat.lt r n)
-axiom thm_DIVMOD_EXIST_0 : ∀ m : Nat, ∀ n : Nat, ∃ q : Nat, ∃ r : Nat, @COND Prop _ (n = (NUMERAL Nat.zero)) ((q = (NUMERAL Nat.zero)) ∧ (r = m)) ((m = (Nat.add (Nat.mul q n) r)) ∧ (Nat.lt r n))
-axiom thm_DIVISION : ∀ m : Nat, ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> (m = (Nat.add (Nat.mul (Nat.div m n) n) (Nat.mod m n))) ∧ (Nat.lt (Nat.mod m n) n)
-axiom thm_DIV_ZERO : ∀ n : Nat, (Nat.div n (NUMERAL Nat.zero)) = (NUMERAL Nat.zero)
-axiom thm_MOD_ZERO : ∀ n : Nat, (Nat.mod n (NUMERAL Nat.zero)) = n
-axiom thm_DIVISION_SIMP : (∀ m : Nat, ∀ n : Nat, (Nat.add (Nat.mul (Nat.div m n) n) (Nat.mod m n)) = m) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.add (Nat.mul n (Nat.div m n)) (Nat.mod m n)) = m)
-axiom thm_EQ_DIVMOD : ∀ p : Nat, ∀ m : Nat, ∀ n : Nat, (((Nat.div m p) = (Nat.div n p)) ∧ ((Nat.mod m p) = (Nat.mod n p))) = (m = n)
-axiom thm_MOD_LT_EQ : ∀ m : Nat, ∀ n : Nat, (Nat.lt (Nat.mod m n) n) = (¬ (n = (NUMERAL Nat.zero)))
-axiom thm_MOD_LT_EQ_LT : ∀ m : Nat, ∀ n : Nat, (Nat.lt (Nat.mod m n) n) = (Nat.lt (NUMERAL Nat.zero) n)
-axiom thm_DIVMOD_UNIQ_LEMMA : ∀ m : Nat, ∀ n : Nat, ∀ q1 : Nat, ∀ r1 : Nat, ∀ q2 : Nat, ∀ r2 : Nat, (((m = (Nat.add (Nat.mul q1 n) r1)) ∧ (Nat.lt r1 n)) ∧ ((m = (Nat.add (Nat.mul q2 n) r2)) ∧ (Nat.lt r2 n))) -> (q1 = q2) ∧ (r1 = r2)
-axiom thm_DIVMOD_UNIQ : ∀ m : Nat, ∀ n : Nat, ∀ q : Nat, ∀ r : Nat, ((m = (Nat.add (Nat.mul q n) r)) ∧ (Nat.lt r n)) -> ((Nat.div m n) = q) ∧ ((Nat.mod m n) = r)
-axiom thm_MOD_UNIQ : ∀ m : Nat, ∀ n : Nat, ∀ q : Nat, ∀ r : Nat, ((m = (Nat.add (Nat.mul q n) r)) ∧ (Nat.lt r n)) -> (Nat.mod m n) = r
-axiom thm_DIV_UNIQ : ∀ m : Nat, ∀ n : Nat, ∀ q : Nat, ∀ r : Nat, ((m = (Nat.add (Nat.mul q n) r)) ∧ (Nat.lt r n)) -> (Nat.div m n) = q
-axiom thm_MOD_0 : ∀ n : Nat, (Nat.mod (NUMERAL Nat.zero) n) = (NUMERAL Nat.zero)
-axiom thm_DIV_0 : ∀ n : Nat, (Nat.div (NUMERAL Nat.zero) n) = (NUMERAL Nat.zero)
-axiom thm_MOD_MULT : ∀ m : Nat, ∀ n : Nat, (Nat.mod (Nat.mul m n) m) = (NUMERAL Nat.zero)
-axiom thm_DIV_MULT : ∀ m : Nat, ∀ n : Nat, (¬ (m = (NUMERAL Nat.zero))) -> (Nat.div (Nat.mul m n) m) = n
-axiom thm_MOD_LT : ∀ m : Nat, ∀ n : Nat, (Nat.lt m n) -> (Nat.mod m n) = m
-axiom thm_MOD_EQ_SELF : ∀ m : Nat, ∀ n : Nat, ((Nat.mod m n) = m) = ((n = (NUMERAL Nat.zero)) ∨ (Nat.lt m n))
-axiom thm_MOD_CASES : ∀ n : Nat, ∀ p : Nat, (Nat.lt n (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) p)) -> (Nat.mod n p) = (@COND Nat _ (Nat.lt n p) n (Nat.sub n p))
-axiom thm_MOD_ADD_CASES : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((Nat.lt m p) ∧ (Nat.lt n p)) -> (Nat.mod (Nat.add m n) p) = (@COND Nat _ (Nat.lt (Nat.add m n) p) (Nat.add m n) (Nat.sub (Nat.add m n) p))
-axiom thm_MOD_EQ : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ∀ q : Nat, (m = (Nat.add n (Nat.mul q p))) -> (Nat.mod m p) = (Nat.mod n p)
-axiom thm_DIV_LE : ∀ m : Nat, ∀ n : Nat, Nat.le (Nat.div m n) m
-axiom thm_DIV_MUL_LE : ∀ m : Nat, ∀ n : Nat, Nat.le (Nat.mul n (Nat.div m n)) m
-axiom thm_MOD_LE_TWICE : ∀ m : Nat, ∀ n : Nat, ((Nat.lt (NUMERAL Nat.zero) m) ∧ (Nat.le m n)) -> Nat.le (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) (Nat.mod n m)) n
-axiom thm_MOD_1 : ∀ n : Nat, (Nat.mod n (NUMERAL (BIT1 Nat.zero))) = (NUMERAL Nat.zero)
-axiom thm_DIV_1 : ∀ n : Nat, (Nat.div n (NUMERAL (BIT1 Nat.zero))) = n
-axiom thm_DIV_LT : ∀ m : Nat, ∀ n : Nat, (Nat.lt m n) -> (Nat.div m n) = (NUMERAL Nat.zero)
-axiom thm_MOD_MOD : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod (Nat.mod m (Nat.mul n p)) n) = (Nat.mod m n)
-axiom thm_MOD_MOD_REFL : ∀ m : Nat, ∀ n : Nat, (Nat.mod (Nat.mod m n) n) = (Nat.mod m n)
-axiom thm_MOD_MOD_LE : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((¬ (n = (NUMERAL Nat.zero))) ∧ (Nat.le n p)) -> (Nat.mod (Nat.mod m n) p) = (Nat.mod m n)
-axiom thm_MOD_EVEN_2 : ∀ m : Nat, ∀ n : Nat, (EVEN n) -> (Nat.mod (Nat.mod m n) (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (Nat.mod m (NUMERAL (BIT0 (BIT1 Nat.zero))))
-axiom thm_DIV_MULT2 : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (¬ (m = (NUMERAL Nat.zero))) -> (Nat.div (Nat.mul m n) (Nat.mul m p)) = (Nat.div n p)
-axiom thm_MOD_MULT2 : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod (Nat.mul m n) (Nat.mul m p)) = (Nat.mul m (Nat.mod n p))
-axiom thm_MOD_EXISTS : ∀ m : Nat, ∀ n : Nat, (∃ q : Nat, m = (Nat.mul n q)) = (@COND Prop _ (n = (NUMERAL Nat.zero)) (m = (NUMERAL Nat.zero)) ((Nat.mod m n) = (NUMERAL Nat.zero)))
-axiom thm_LE_RDIV_EQ : ∀ a : Nat, ∀ b : Nat, ∀ n : Nat, (¬ (a = (NUMERAL Nat.zero))) -> (Nat.le n (Nat.div b a)) = (Nat.le (Nat.mul a n) b)
-axiom thm_RDIV_LT_EQ : ∀ a : Nat, ∀ b : Nat, ∀ n : Nat, (¬ (a = (NUMERAL Nat.zero))) -> (Nat.lt (Nat.div b a) n) = (Nat.lt b (Nat.mul a n))
-axiom thm_LE_LDIV_EQ : ∀ a : Nat, ∀ b : Nat, ∀ n : Nat, (¬ (a = (NUMERAL Nat.zero))) -> (Nat.le (Nat.div b a) n) = (Nat.lt b (Nat.mul a (Nat.add n (NUMERAL (BIT1 Nat.zero)))))
-axiom thm_LDIV_LT_EQ : ∀ a : Nat, ∀ b : Nat, ∀ n : Nat, (¬ (a = (NUMERAL Nat.zero))) -> (Nat.lt n (Nat.div b a)) = (Nat.le (Nat.mul a (Nat.add n (NUMERAL (BIT1 Nat.zero)))) b)
-axiom thm_LE_LDIV : ∀ a : Nat, ∀ b : Nat, ∀ n : Nat, ((¬ (a = (NUMERAL Nat.zero))) ∧ (Nat.le b (Nat.mul a n))) -> Nat.le (Nat.div b a) n
-axiom thm_DIV_MONO : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.le m n) -> Nat.le (Nat.div m p) (Nat.div n p)
-axiom thm_DIV_MONO_LT : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((¬ (p = (NUMERAL Nat.zero))) ∧ (Nat.le (Nat.add m p) n)) -> Nat.lt (Nat.div m p) (Nat.div n p)
-axiom thm_DIV_EQ_0 : ∀ m : Nat, ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> ((Nat.div m n) = (NUMERAL Nat.zero)) = (Nat.lt m n)
-axiom thm_MOD_DIV_EQ_0 : ∀ m : Nat, ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> (Nat.div (Nat.mod m n) n) = (NUMERAL Nat.zero)
-axiom thm_MOD_EQ_0 : ∀ m : Nat, ∀ n : Nat, ((Nat.mod m n) = (NUMERAL Nat.zero)) = (∃ q : Nat, m = (Nat.mul q n))
-axiom thm_DIV_EQ_SELF : ∀ m : Nat, ∀ n : Nat, ((Nat.div m n) = m) = ((m = (NUMERAL Nat.zero)) ∨ (n = (NUMERAL (BIT1 Nat.zero))))
-axiom thm_MOD_REFL : ∀ n : Nat, (Nat.mod n n) = (NUMERAL Nat.zero)
-axiom thm_EVEN_MOD : ∀ n : Nat, (EVEN n) = ((Nat.mod n (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (NUMERAL Nat.zero))
-axiom thm_ODD_MOD : ∀ n : Nat, (ODD n) = ((Nat.mod n (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (NUMERAL (BIT1 Nat.zero)))
-axiom thm_MOD_2_CASES : ∀ n : Nat, (Nat.mod n (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (@COND Nat _ (EVEN n) (NUMERAL Nat.zero) (NUMERAL (BIT1 Nat.zero)))
-axiom thm_EVEN_MOD_EVEN : ∀ m : Nat, ∀ n : Nat, (EVEN n) -> (EVEN (Nat.mod m n)) = (EVEN m)
-axiom thm_ODD_MOD_EVEN : ∀ m : Nat, ∀ n : Nat, (EVEN n) -> (ODD (Nat.mod m n)) = (ODD m)
-axiom thm_HALF_DOUBLE : (∀ n : Nat, (Nat.div (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) n) (NUMERAL (BIT0 (BIT1 Nat.zero)))) = n) ∧ (∀ n : Nat, (Nat.div (Nat.mul n (NUMERAL (BIT0 (BIT1 Nat.zero)))) (NUMERAL (BIT0 (BIT1 Nat.zero)))) = n)
-axiom thm_DOUBLE_HALF : (∀ n : Nat, (EVEN n) -> (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) (Nat.div n (NUMERAL (BIT0 (BIT1 Nat.zero))))) = n) ∧ (∀ n : Nat, (EVEN n) -> (Nat.mul (Nat.div n (NUMERAL (BIT0 (BIT1 Nat.zero)))) (NUMERAL (BIT0 (BIT1 Nat.zero)))) = n)
-axiom thm_MOD_MULT_RMOD : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod (Nat.mul m (Nat.mod p n)) n) = (Nat.mod (Nat.mul m p) n)
-axiom thm_MOD_MULT_LMOD : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod (Nat.mul (Nat.mod m n) p) n) = (Nat.mod (Nat.mul m p) n)
-axiom thm_MOD_MULT_MOD2 : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod (Nat.mul (Nat.mod m n) (Nat.mod p n)) n) = (Nat.mod (Nat.mul m p) n)
-axiom thm_MOD_EXP_MOD : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod (Nat.pow (Nat.mod m n) p) n) = (Nat.mod (Nat.pow m p) n)
-axiom thm_MOD_MULT_ADD : (∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod (Nat.add (Nat.mul m n) p) n) = (Nat.mod p n)) ∧ ((∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod (Nat.add (Nat.mul n m) p) n) = (Nat.mod p n)) ∧ ((∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod (Nat.add p (Nat.mul m n)) n) = (Nat.mod p n)) ∧ (∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod (Nat.add p (Nat.mul n m)) n) = (Nat.mod p n))))
-axiom thm_DIV_MULT_ADD : (∀ a : Nat, ∀ b : Nat, ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> (Nat.div (Nat.add (Nat.mul a n) b) n) = (Nat.add a (Nat.div b n))) ∧ ((∀ a : Nat, ∀ b : Nat, ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> (Nat.div (Nat.add (Nat.mul n a) b) n) = (Nat.add a (Nat.div b n))) ∧ ((∀ a : Nat, ∀ b : Nat, ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> (Nat.div (Nat.add b (Nat.mul a n)) n) = (Nat.add (Nat.div b n) a)) ∧ (∀ a : Nat, ∀ b : Nat, ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> (Nat.div (Nat.add b (Nat.mul n a)) n) = (Nat.add (Nat.div b n) a))))
-axiom thm_MOD_ADD_MOD : ∀ a : Nat, ∀ b : Nat, ∀ n : Nat, (Nat.mod (Nat.add (Nat.mod a n) (Nat.mod b n)) n) = (Nat.mod (Nat.add a b) n)
-axiom thm_DIV_ADD_MOD : ∀ a : Nat, ∀ b : Nat, ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> ((Nat.mod (Nat.add a b) n) = (Nat.add (Nat.mod a n) (Nat.mod b n))) = ((Nat.div (Nat.add a b) n) = (Nat.add (Nat.div a n) (Nat.div b n)))
-axiom thm_MOD_ADD_EQ_EQ : ∀ n : Nat, ∀ x : Nat, ∀ y : Nat, ((Nat.mod (Nat.add x y) n) = (Nat.add (Nat.mod x n) (Nat.mod y n))) = ((n = (NUMERAL Nat.zero)) ∨ (Nat.lt (Nat.add (Nat.mod x n) (Nat.mod y n)) n))
-axiom thm_DIV_ADD_EQ_EQ : ∀ n : Nat, ∀ x : Nat, ∀ y : Nat, ((Nat.div (Nat.add x y) n) = (Nat.add (Nat.div x n) (Nat.div y n))) = ((n = (NUMERAL Nat.zero)) ∨ (Nat.lt (Nat.add (Nat.mod x n) (Nat.mod y n)) n))
-axiom thm_DIV_ADD_EQ : ∀ n : Nat, ∀ x : Nat, ∀ y : Nat, (Nat.lt (Nat.add (Nat.mod x n) (Nat.mod y n)) n) -> (Nat.div (Nat.add x y) n) = (Nat.add (Nat.div x n) (Nat.div y n))
-axiom thm_MOD_ADD_EQ : ∀ n : Nat, ∀ x : Nat, ∀ y : Nat, (Nat.lt (Nat.add (Nat.mod x n) (Nat.mod y n)) n) -> (Nat.mod (Nat.add x y) n) = (Nat.add (Nat.mod x n) (Nat.mod y n))
-axiom thm_DIV_REFL : ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> (Nat.div n n) = (NUMERAL (BIT1 Nat.zero))
-axiom thm_MOD_LE : ∀ m : Nat, ∀ n : Nat, Nat.le (Nat.mod m n) m
-axiom thm_DIV_MONO2 : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ((¬ (p = (NUMERAL Nat.zero))) ∧ (Nat.le p m)) -> Nat.le (Nat.div n m) (Nat.div n p)
-axiom thm_DIV_LE_EXCLUSION : ∀ a : Nat, ∀ b : Nat, ∀ c : Nat, ∀ d : Nat, ((¬ (b = (NUMERAL Nat.zero))) ∧ (Nat.lt (Nat.mul b c) (Nat.mul (Nat.add a (NUMERAL (BIT1 Nat.zero))) d))) -> Nat.le (Nat.div c d) (Nat.div a b)
-axiom thm_DIV_EQ_EXCLUSION : ∀ a : Nat, ∀ b : Nat, ∀ c : Nat, ∀ d : Nat, ((Nat.lt (Nat.mul b c) (Nat.mul (Nat.add a (NUMERAL (BIT1 Nat.zero))) d)) ∧ (Nat.lt (Nat.mul a d) (Nat.mul (Nat.add c (NUMERAL (BIT1 Nat.zero))) b))) -> (Nat.div a b) = (Nat.div c d)
-axiom thm_MULT_DIV_LE : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, Nat.le (Nat.mul m (Nat.div n p)) (Nat.div (Nat.mul m n) p)
-axiom thm_DIV_DIV : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.div (Nat.div m n) p) = (Nat.div m (Nat.mul n p))
-axiom thm_DIV_MOD : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod (Nat.div m n) p) = (Nat.div (Nat.mod m (Nat.mul n p)) n)
-axiom thm_MOD_MULT_MOD : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mod m (Nat.mul n p)) = (Nat.add (Nat.mul n (Nat.mod (Nat.div m n) p)) (Nat.mod m n))
-axiom thm_MOD_MOD_EXP_MIN : ∀ x : Nat, ∀ p : Nat, ∀ m : Nat, ∀ n : Nat, (Nat.mod (Nat.mod x (Nat.pow p m)) (Nat.pow p n)) = (Nat.mod x (Nat.pow p (Nat.min m n)))
-axiom thm_MOD_EXP : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (¬ (m = (NUMERAL Nat.zero))) -> (Nat.mod (Nat.pow m n) (Nat.pow m p)) = (@COND Nat _ ((Nat.le p n) ∨ (m = (NUMERAL (BIT1 Nat.zero)))) (NUMERAL Nat.zero) (Nat.pow m n))
-axiom thm_DIV_EXP : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (¬ (m = (NUMERAL Nat.zero))) -> (Nat.div (Nat.pow m n) (Nat.pow m p)) = (@COND Nat _ (Nat.le p n) (Nat.pow m (Nat.sub n p)) (@COND Nat _ (m = (NUMERAL (BIT1 Nat.zero))) (NUMERAL (BIT1 Nat.zero)) (NUMERAL Nat.zero)))
-axiom thm_FORALL_LT_MOD_THM : ∀ P : Nat -> Prop, ∀ n : Nat, (∀ a : Nat, (Nat.lt a n) -> P a) = ((n = (NUMERAL Nat.zero)) ∨ (∀ a : Nat, P (Nat.mod a n)))
-axiom thm_FORALL_MOD_THM : ∀ P : Nat -> Prop, ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> (∀ a : Nat, P (Nat.mod a n)) = (∀ a : Nat, (Nat.lt a n) -> P a)
-axiom thm_EXISTS_LT_MOD_THM : ∀ P : Nat -> Prop, ∀ n : Nat, (∃ a : Nat, (Nat.lt a n) ∧ (P a)) = ((¬ (n = (NUMERAL Nat.zero))) ∧ (∃ a : Nat, P (Nat.mod a n)))
-axiom thm_EXISTS_MOD_THM : ∀ P : Nat -> Prop, ∀ n : Nat, (¬ (n = (NUMERAL Nat.zero))) -> (∃ a : Nat, P (Nat.mod a n)) = (∃ a : Nat, (Nat.lt a n) ∧ (P a))
-axiom thm_PRE_ELIM_THM : ∀ (n : Nat) (P : Nat -> Prop), (P (Nat.pred n)) = (∀ m : Nat, ((n = (Nat.succ m)) ∨ ((m = (NUMERAL Nat.zero)) ∧ (n = (NUMERAL Nat.zero)))) -> P m)
-axiom thm_SUB_ELIM_THM : ∀ (a : Nat) (b : Nat) (P : Nat -> Prop), (P (Nat.sub a b)) = (∀ d : Nat, ((a = (Nat.add b d)) ∨ ((Nat.lt a b) ∧ (d = (NUMERAL Nat.zero)))) -> P d)
-axiom thm_DIVMOD_ELIM_THM : ∀ (m : Nat) (n : Nat) (P : Nat -> Nat -> Prop), (P (Nat.div m n) (Nat.mod m n)) = (∀ q : Nat, ∀ r : Nat, (((n = (NUMERAL Nat.zero)) ∧ ((q = (NUMERAL Nat.zero)) ∧ (r = m))) ∨ ((m = (Nat.add (Nat.mul q n) r)) ∧ (Nat.lt r n))) -> P q r)
-axiom thm_minimal : ∀ P : Nat -> Prop, (minimal P) = (@Classical.epsilon Nat _ (fun n : Nat => (P n) ∧ (∀ m : Nat, (Nat.lt m n) -> ¬ (P m))))
-axiom thm_MINIMAL : ∀ P : Nat -> Prop, (∃ n : Nat, P n) = ((P (minimal P)) ∧ (∀ m : Nat, (Nat.lt m (minimal P)) -> ¬ (P m)))
-axiom thm_MINIMAL_UNIQUE : ∀ P : Nat -> Prop, ∀ n : Nat, ((P n) ∧ (∀ m : Nat, (Nat.lt m n) -> ¬ (P m))) -> (minimal P) = n
-axiom thm_LE_MINIMAL : ∀ P : Nat -> Prop, ∀ n : Nat, (∃ r : Nat, P r) -> (Nat.le n (minimal P)) = (∀ i : Nat, (P i) -> Nat.le n i)
-axiom thm_MINIMAL_LE : ∀ P : Nat -> Prop, ∀ n : Nat, (∃ r : Nat, P r) -> (Nat.le (minimal P) n) = (∃ i : Nat, (Nat.le i n) ∧ (P i))
-axiom thm_MINIMAL_UBOUND : ∀ P : Nat -> Prop, ∀ n : Nat, (P n) -> Nat.le (minimal P) n
-axiom thm_MINIMAL_LBOUND : ∀ P : Nat -> Prop, ∀ n : Nat, ((∃ r : Nat, P r) ∧ (∀ m : Nat, (Nat.lt m n) -> ¬ (P m))) -> Nat.le n (minimal P)
-axiom thm_MINIMAL_MONO : ∀ P : Nat -> Prop, ∀ Q : Nat -> Prop, ((∃ n : Nat, P n) ∧ (∀ n : Nat, (P n) -> Q n)) -> Nat.le (minimal Q) (minimal P)
-axiom thm_TRANSITIVE_STEPWISE_LT_EQ : ∀ R' : Nat -> Nat -> Prop, (∀ x : Nat, ∀ y : Nat, ∀ z : Nat, ((R' x y) ∧ (R' y z)) -> R' x z) -> (∀ m : Nat, ∀ n : Nat, (Nat.lt m n) -> R' m n) = (∀ n : Nat, R' n (Nat.succ n))
-axiom thm_TRANSITIVE_STEPWISE_LT : ∀ R' : Nat -> Nat -> Prop, ((∀ x : Nat, ∀ y : Nat, ∀ z : Nat, ((R' x y) ∧ (R' y z)) -> R' x z) ∧ (∀ n : Nat, R' n (Nat.succ n))) -> ∀ m : Nat, ∀ n : Nat, (Nat.lt m n) -> R' m n
-axiom thm_TRANSITIVE_STEPWISE_LE_EQ : ∀ R' : Nat -> Nat -> Prop, ((∀ x : Nat, R' x x) ∧ (∀ x : Nat, ∀ y : Nat, ∀ z : Nat, ((R' x y) ∧ (R' y z)) -> R' x z)) -> (∀ m : Nat, ∀ n : Nat, (Nat.le m n) -> R' m n) = (∀ n : Nat, R' n (Nat.succ n))
-axiom thm_TRANSITIVE_STEPWISE_LE : ∀ R' : Nat -> Nat -> Prop, ((∀ x : Nat, R' x x) ∧ ((∀ x : Nat, ∀ y : Nat, ∀ z : Nat, ((R' x y) ∧ (R' y z)) -> R' x z) ∧ (∀ n : Nat, R' n (Nat.succ n)))) -> ∀ m : Nat, ∀ n : Nat, (Nat.le m n) -> R' m n
-axiom thm_DEPENDENT_CHOICE_FIXED : ∀ {A : Type _} [Nonempty A], ∀ P : Nat -> A -> Prop, ∀ R' : Nat -> A -> A -> Prop, ∀ a : A, ((P (NUMERAL Nat.zero) a) ∧ (∀ n : Nat, ∀ x : A, (P n x) -> ∃ y : A, (P (Nat.succ n) y) ∧ (R' n x y))) -> ∃ f : Nat -> A, ((f (NUMERAL Nat.zero)) = a) ∧ ((∀ n : Nat, P n (f n)) ∧ (∀ n : Nat, R' n (f n) (f (Nat.succ n))))
-axiom thm_DEPENDENT_CHOICE : ∀ {A : Type _} [Nonempty A], ∀ P : Nat -> A -> Prop, ∀ R' : Nat -> A -> A -> Prop, ((∃ a : A, P (NUMERAL Nat.zero) a) ∧ (∀ n : Nat, ∀ x : A, (P n x) -> ∃ y : A, (P (Nat.succ n) y) ∧ (R' n x y))) -> ∃ f : Nat -> A, (∀ n : Nat, P n (f n)) ∧ (∀ n : Nat, R' n (f n) (f (Nat.succ n)))
-axiom thm_WF : ∀ {A : Type _} [Nonempty A], ∀ lt2 : A -> A -> Prop, (@WF A _ lt2) = (∀ P : A -> Prop, (∃ x : A, P x) -> ∃ x : A, (P x) ∧ (∀ y : A, (lt2 y x) -> ¬ (P y)))
-axiom thm_WF_EQ : ∀ {A : Type _} [Nonempty A] (lt2 : A -> A -> Prop), (@WF A _ lt2) = (∀ P : A -> Prop, (∃ x : A, P x) = (∃ x : A, (P x) ∧ (∀ y : A, (lt2 y x) -> ¬ (P y))))
-axiom thm_WF_IND : ∀ {A : Type _} [Nonempty A] (lt2 : A -> A -> Prop), (@WF A _ lt2) = (∀ P : A -> Prop, (∀ x : A, (∀ y : A, (lt2 y x) -> P y) -> P x) -> ∀ x : A, P x)
-axiom thm_WF_DCHAIN : ∀ {A : Type _} [Nonempty A] (lt2 : A -> A -> Prop), (@WF A _ lt2) = (¬ (∃ s : Nat -> A, ∀ n : Nat, lt2 (s (Nat.succ n)) (s n)))
-axiom thm_WF_DHAIN_TRANSITIVE : ∀ {A : Type _} [Nonempty A], ∀ lt2 : A -> A -> Prop, (∀ x : A, ∀ y : A, ∀ z : A, ((lt2 x y) ∧ (lt2 y z)) -> lt2 x z) -> (@WF A _ lt2) = (¬ (∃ s : Nat -> A, ∀ i : Nat, ∀ j : Nat, (Nat.lt i j) -> lt2 (s j) (s i)))
-axiom thm_WF_UREC : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (lt2 : A -> A -> Prop), (@WF A _ lt2) -> ∀ H : (A -> B) -> A -> B, (∀ f : A -> B, ∀ g : A -> B, ∀ x : A, (∀ z : A, (lt2 z x) -> (f z) = (g z)) -> (H f x) = (H g x)) -> ∀ f : A -> B, ∀ g : A -> B, ((∀ x : A, (f x) = (H f x)) ∧ (∀ x : A, (g x) = (H g x))) -> f = g
-axiom thm_WF_UREC_WF : ∀ {A : Type _} [Nonempty A] (lt2 : A -> A -> Prop), (∀ H : (A -> Prop) -> A -> Prop, (∀ f : A -> Prop, ∀ g : A -> Prop, ∀ x : A, (∀ z : A, (lt2 z x) -> (f z) = (g z)) -> (H f x) = (H g x)) -> ∀ f : A -> Prop, ∀ g : A -> Prop, ((∀ x : A, (f x) = (H f x)) ∧ (∀ x : A, (g x) = (H g x))) -> f = g) -> @WF A _ lt2
-axiom thm_WF_REC_INVARIANT : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (lt2 : A -> A -> Prop), (@WF A _ lt2) -> ∀ H : (A -> B) -> A -> B, ∀ S' : A -> B -> Prop, (∀ f : A -> B, ∀ g : A -> B, ∀ x : A, (∀ z : A, (lt2 z x) -> ((f z) = (g z)) ∧ (S' z (f z))) -> ((H f x) = (H g x)) ∧ (S' x (H f x))) -> ∃ f : A -> B, ∀ x : A, (f x) = (H f x)
-axiom thm_WF_REC : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (lt2 : A -> A -> Prop), (@WF A _ lt2) -> ∀ H : (A -> B) -> A -> B, (∀ f : A -> B, ∀ g : A -> B, ∀ x : A, (∀ z : A, (lt2 z x) -> (f z) = (g z)) -> (H f x) = (H g x)) -> ∃ f : A -> B, ∀ x : A, (f x) = (H f x)
-axiom thm_WF_REC_WF : ∀ {A : Type _} [Nonempty A] (lt2 : A -> A -> Prop), (∀ H : (A -> Nat) -> A -> Nat, (∀ f : A -> Nat, ∀ g : A -> Nat, ∀ x : A, (∀ z : A, (lt2 z x) -> (f z) = (g z)) -> (H f x) = (H g x)) -> ∃ f : A -> Nat, ∀ x : A, (f x) = (H f x)) -> @WF A _ lt2
-axiom thm_WF_EREC : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (lt2 : A -> A -> Prop), (@WF A _ lt2) -> ∀ H : (A -> B) -> A -> B, (∀ f : A -> B, ∀ g : A -> B, ∀ x : A, (∀ z : A, (lt2 z x) -> (f z) = (g z)) -> (H f x) = (H g x)) -> @EXISTSUNIQUE (A -> B) _ (fun f : A -> B => ∀ x : A, (f x) = (H f x))
-axiom thm_WF_REC_EXISTS : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (lt2 : A -> A -> Prop), (@WF A _ lt2) -> ∀ P : (A -> B) -> A -> B -> Prop, ((∀ f : A -> B, ∀ g : A -> B, ∀ x : A, ∀ y : B, (∀ z : A, (lt2 z x) -> (f z) = (g z)) -> (P f x y) = (P g x y)) ∧ (∀ f : A -> B, ∀ x : A, (∀ z : A, (lt2 z x) -> P f z (f z)) -> ∃ y : B, P f x y)) -> ∃ f : A -> B, ∀ x : A, P f x (f x)
-axiom thm_WF_SUBSET : ∀ {A : Type _} [Nonempty A], ∀ lt2 : A -> A -> Prop, ∀ lt3 : A -> A -> Prop, ((∀ x : A, ∀ y : A, (lt2 x y) -> lt3 x y) ∧ (@WF A _ lt3)) -> @WF A _ lt2
-axiom thm_WF_RESTRICT : ∀ {A : Type _} [Nonempty A], ∀ lt2 : A -> A -> Prop, ∀ P : A -> Prop, (@WF A _ lt2) -> @WF A _ (fun x : A => fun y : A => (P x) ∧ ((P y) ∧ (lt2 x y)))
-axiom thm_WF_MEASURE_GEN : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ lt2 : B -> B -> Prop, ∀ m : A -> B, (@WF B _ lt2) -> @WF A _ (fun x : A => fun x' : A => lt2 (m x) (m x'))
-axiom thm_WF_LEX_DEPENDENT : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ R' : A -> A -> Prop, ∀ S' : A -> B -> B -> Prop, ((@WF A _ R') ∧ (∀ a : A, @WF B _ (S' a))) -> @WF (prod A B) _ (@GABS ((prod A B) -> (prod A B) -> Prop) _ (fun f : (prod A B) -> (prod A B) -> Prop => ∀ r1 : A, ∀ s1 : B, @GEQ ((prod A B) -> Prop) _ (f (@prod_mk A B _ _ r1 s1)) (@GABS ((prod A B) -> Prop) _ (fun f' : (prod A B) -> Prop => ∀ r2 : A, ∀ s2 : B, @GEQ Prop _ (f' (@prod_mk A B _ _ r2 s2)) ((R' r1 r2) ∨ ((r1 = r2) ∧ (S' r1 s1 s2)))))))
-axiom thm_WF_LEX : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ R' : A -> A -> Prop, ∀ S' : B -> B -> Prop, ((@WF A _ R') ∧ (@WF B _ S')) -> @WF (prod A B) _ (@GABS ((prod A B) -> (prod A B) -> Prop) _ (fun f : (prod A B) -> (prod A B) -> Prop => ∀ r1 : A, ∀ s1 : B, @GEQ ((prod A B) -> Prop) _ (f (@prod_mk A B _ _ r1 s1)) (@GABS ((prod A B) -> Prop) _ (fun f' : (prod A B) -> Prop => ∀ r2 : A, ∀ s2 : B, @GEQ Prop _ (f' (@prod_mk A B _ _ r2 s2)) ((R' r1 r2) ∨ ((r1 = r2) ∧ (S' s1 s2)))))))
-axiom thm_WF_POINTWISE : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (lt2 : A -> A -> Prop) (lt3 : B -> B -> Prop), ((@WF A _ lt2) ∧ (@WF B _ lt3)) -> @WF (prod A B) _ (@GABS ((prod A B) -> (prod A B) -> Prop) _ (fun f : (prod A B) -> (prod A B) -> Prop => ∀ x1 : A, ∀ y1 : B, @GEQ ((prod A B) -> Prop) _ (f (@prod_mk A B _ _ x1 y1)) (@GABS ((prod A B) -> Prop) _ (fun f' : (prod A B) -> Prop => ∀ x2 : A, ∀ y2 : B, @GEQ Prop _ (f' (@prod_mk A B _ _ x2 y2)) ((lt2 x1 x2) ∧ (lt3 y1 y2))))))
-axiom thm_WF_num : @WF Nat _ Nat.lt
-axiom thm_WF_REC_num : ∀ {A : Type _} [Nonempty A], ∀ H : (Nat -> A) -> Nat -> A, (∀ f : Nat -> A, ∀ g : Nat -> A, ∀ n : Nat, (∀ m : Nat, (Nat.lt m n) -> (f m) = (g m)) -> (H f n) = (H g n)) -> ∃ f : Nat -> A, ∀ n : Nat, (f n) = (H f n)
-axiom thm_MEASURE : ∀ {A : Type _} [Nonempty A], ∀ m : A -> Nat, (@MEASURE A _ m) = (fun x : A => fun y : A => Nat.lt (m x) (m y))
-axiom thm_WF_MEASURE : ∀ {A : Type _} [Nonempty A], ∀ m : A -> Nat, @WF A _ (@MEASURE A _ m)
-axiom thm_MEASURE_LE : ∀ {A : Type _} [Nonempty A] (a : A) (b : A), ∀ m : A -> Nat, (∀ y : A, (@MEASURE A _ m y a) -> @MEASURE A _ m y b) = (Nat.le (m a) (m b))
-axiom thm_WF_ANTISYM : ∀ {A : Type _} [Nonempty A], ∀ lt2 : A -> A -> Prop, ∀ x : A, ∀ y : A, (@WF A _ lt2) -> ¬ ((lt2 x y) ∧ (lt2 y x))
-axiom thm_WF_REFL : ∀ {A : Type _} [Nonempty A] (lt2 : A -> A -> Prop), ∀ x : A, (@WF A _ lt2) -> ¬ (lt2 x x)
-axiom thm_WF_FALSE : ∀ {A : Type _} [Nonempty A], @WF A _ (fun x : A => fun y : A => False)
-axiom thm_MINIMAL_BAD_SEQUENCE : ∀ {A : Type _} [Nonempty A], ∀ lt2 : A -> A -> Prop, ∀ bad : (Nat -> A) -> Prop, ((@WF A _ lt2) ∧ ((∀ x : Nat -> A, (¬ (bad x)) -> ∃ n : Nat, ∀ y : Nat -> A, (∀ k : Nat, (Nat.lt k n) -> (y k) = (x k)) -> ¬ (bad y)) ∧ (∃ x : Nat -> A, bad x))) -> ∃ y : Nat -> A, (bad y) ∧ (∀ z : Nat -> A, ∀ n : Nat, ((bad z) ∧ (∀ k : Nat, (Nat.lt k n) -> (z k) = (y k))) -> ¬ (lt2 (z n) (y n)))
-axiom thm_WF_REC_TAIL : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> Prop, ∀ g : A -> A, ∀ h : A -> B, ∃ f : A -> B, ∀ x : A, (f x) = (@COND B _ (P x) (f (g x)) (h x))
-axiom thm_WF_REC_TAIL_GENERAL : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (lt2 : A -> A -> Prop), ∀ P : (A -> B) -> A -> Prop, ∀ G : (A -> B) -> A -> A, ∀ H : (A -> B) -> A -> B, ((@WF A _ lt2) ∧ ((∀ f : A -> B, ∀ g : A -> B, ∀ x : A, (∀ z : A, (lt2 z x) -> (f z) = (g z)) -> ((P f x) = (P g x)) ∧ (((G f x) = (G g x)) ∧ ((H f x) = (H g x)))) ∧ ((∀ f : A -> B, ∀ g : A -> B, ∀ x : A, (∀ z : A, (lt2 z x) -> (f z) = (g z)) -> (H f x) = (H g x)) ∧ (∀ f : A -> B, ∀ x : A, ∀ y : A, ((P f x) ∧ (lt2 y (G f x))) -> lt2 y x)))) -> ∃ f : A -> B, ∀ x : A, (f x) = (@COND B _ (P f x) (f (G f x)) (H f x))
-axiom thm_ARITH_ZERO : ((NUMERAL (NUMERAL Nat.zero)) = (NUMERAL Nat.zero)) ∧ ((BIT0 Nat.zero) = Nat.zero)
-axiom thm_BIT0_0 : (BIT0 (NUMERAL Nat.zero)) = (NUMERAL Nat.zero)
-axiom thm_BIT1_0 : (BIT1 (NUMERAL Nat.zero)) = (NUMERAL (BIT1 Nat.zero))
-axiom thm_ARITH_SUC : (∀ n : Nat, (Nat.succ (NUMERAL n)) = (NUMERAL (Nat.succ n))) ∧ (((Nat.succ Nat.zero) = (BIT1 Nat.zero)) ∧ ((∀ n : Nat, (Nat.succ (BIT0 n)) = (BIT1 n)) ∧ (∀ n : Nat, (Nat.succ (BIT1 n)) = (BIT0 (Nat.succ n)))))
-axiom thm_ARITH_PRE : (∀ n : Nat, (Nat.pred (NUMERAL n)) = (NUMERAL (Nat.pred n))) ∧ (((Nat.pred Nat.zero) = Nat.zero) ∧ ((∀ n : Nat, (Nat.pred (BIT0 n)) = (@COND Nat _ (n = Nat.zero) Nat.zero (BIT1 (Nat.pred n)))) ∧ (∀ n : Nat, (Nat.pred (BIT1 n)) = (BIT0 n))))
-axiom thm_ARITH_ADD : (∀ m : Nat, ∀ n : Nat, (Nat.add (NUMERAL m) (NUMERAL n)) = (NUMERAL (Nat.add m n))) ∧ (((Nat.add Nat.zero Nat.zero) = Nat.zero) ∧ ((∀ n : Nat, (Nat.add Nat.zero (BIT0 n)) = (BIT0 n)) ∧ ((∀ n : Nat, (Nat.add Nat.zero (BIT1 n)) = (BIT1 n)) ∧ ((∀ n : Nat, (Nat.add (BIT0 n) Nat.zero) = (BIT0 n)) ∧ ((∀ n : Nat, (Nat.add (BIT1 n) Nat.zero) = (BIT1 n)) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.add (BIT0 m) (BIT0 n)) = (BIT0 (Nat.add m n))) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.add (BIT0 m) (BIT1 n)) = (BIT1 (Nat.add m n))) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.add (BIT1 m) (BIT0 n)) = (BIT1 (Nat.add m n))) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.add (BIT1 m) (BIT1 n)) = (BIT0 (Nat.succ (Nat.add m n))))))))))))
-axiom thm_ARITH_MULT : (∀ m : Nat, ∀ n : Nat, (Nat.mul (NUMERAL m) (NUMERAL n)) = (NUMERAL (Nat.mul m n))) ∧ (((Nat.mul Nat.zero Nat.zero) = Nat.zero) ∧ ((∀ n : Nat, (Nat.mul Nat.zero (BIT0 n)) = Nat.zero) ∧ ((∀ n : Nat, (Nat.mul Nat.zero (BIT1 n)) = Nat.zero) ∧ ((∀ n : Nat, (Nat.mul (BIT0 n) Nat.zero) = Nat.zero) ∧ ((∀ n : Nat, (Nat.mul (BIT1 n) Nat.zero) = Nat.zero) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.mul (BIT0 m) (BIT0 n)) = (BIT0 (BIT0 (Nat.mul m n)))) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.mul (BIT0 m) (BIT1 n)) = (Nat.add (BIT0 m) (BIT0 (BIT0 (Nat.mul m n))))) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.mul (BIT1 m) (BIT0 n)) = (Nat.add (BIT0 n) (BIT0 (BIT0 (Nat.mul m n))))) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.mul (BIT1 m) (BIT1 n)) = (Nat.add (BIT1 m) (Nat.add (BIT0 n) (BIT0 (BIT0 (Nat.mul m n))))))))))))))
-axiom thm_ARITH_EXP : (∀ m : Nat, ∀ n : Nat, (Nat.pow (NUMERAL m) (NUMERAL n)) = (NUMERAL (Nat.pow m n))) ∧ (((Nat.pow Nat.zero Nat.zero) = (BIT1 Nat.zero)) ∧ ((∀ m : Nat, (Nat.pow (BIT0 m) Nat.zero) = (BIT1 Nat.zero)) ∧ ((∀ m : Nat, (Nat.pow (BIT1 m) Nat.zero) = (BIT1 Nat.zero)) ∧ ((∀ n : Nat, (Nat.pow Nat.zero (BIT0 n)) = (Nat.mul (Nat.pow Nat.zero n) (Nat.pow Nat.zero n))) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.pow (BIT0 m) (BIT0 n)) = (Nat.mul (Nat.pow (BIT0 m) n) (Nat.pow (BIT0 m) n))) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.pow (BIT1 m) (BIT0 n)) = (Nat.mul (Nat.pow (BIT1 m) n) (Nat.pow (BIT1 m) n))) ∧ ((∀ n : Nat, (Nat.pow Nat.zero (BIT1 n)) = Nat.zero) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.pow (BIT0 m) (BIT1 n)) = (Nat.mul (BIT0 m) (Nat.mul (Nat.pow (BIT0 m) n) (Nat.pow (BIT0 m) n)))) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.pow (BIT1 m) (BIT1 n)) = (Nat.mul (BIT1 m) (Nat.mul (Nat.pow (BIT1 m) n) (Nat.pow (BIT1 m) n))))))))))))
-axiom thm_ARITH_EVEN : (∀ n : Nat, (EVEN (NUMERAL n)) = (EVEN n)) ∧ (((EVEN Nat.zero) = True) ∧ ((∀ n : Nat, (EVEN (BIT0 n)) = True) ∧ (∀ n : Nat, (EVEN (BIT1 n)) = False)))
-axiom thm_ARITH_ODD : (∀ n : Nat, (ODD (NUMERAL n)) = (ODD n)) ∧ (((ODD Nat.zero) = False) ∧ ((∀ n : Nat, (ODD (BIT0 n)) = False) ∧ (∀ n : Nat, (ODD (BIT1 n)) = True)))
-axiom thm_ARITH_LE : (∀ m : Nat, ∀ n : Nat, (Nat.le (NUMERAL m) (NUMERAL n)) = (Nat.le m n)) ∧ (((Nat.le Nat.zero Nat.zero) = True) ∧ ((∀ n : Nat, (Nat.le (BIT0 n) Nat.zero) = (Nat.le n Nat.zero)) ∧ ((∀ n : Nat, (Nat.le (BIT1 n) Nat.zero) = False) ∧ ((∀ n : Nat, (Nat.le Nat.zero (BIT0 n)) = True) ∧ ((∀ n : Nat, (Nat.le Nat.zero (BIT1 n)) = True) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.le (BIT0 m) (BIT0 n)) = (Nat.le m n)) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.le (BIT0 m) (BIT1 n)) = (Nat.le m n)) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.le (BIT1 m) (BIT0 n)) = (Nat.lt m n)) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.le (BIT1 m) (BIT1 n)) = (Nat.le m n))))))))))
-axiom thm_ARITH_LT : (∀ m : Nat, ∀ n : Nat, (Nat.lt (NUMERAL m) (NUMERAL n)) = (Nat.lt m n)) ∧ (((Nat.lt Nat.zero Nat.zero) = False) ∧ ((∀ n : Nat, (Nat.lt (BIT0 n) Nat.zero) = False) ∧ ((∀ n : Nat, (Nat.lt (BIT1 n) Nat.zero) = False) ∧ ((∀ n : Nat, (Nat.lt Nat.zero (BIT0 n)) = (Nat.lt Nat.zero n)) ∧ ((∀ n : Nat, (Nat.lt Nat.zero (BIT1 n)) = True) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.lt (BIT0 m) (BIT0 n)) = (Nat.lt m n)) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.lt (BIT0 m) (BIT1 n)) = (Nat.le m n)) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.lt (BIT1 m) (BIT0 n)) = (Nat.lt m n)) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.lt (BIT1 m) (BIT1 n)) = (Nat.lt m n))))))))))
-axiom thm_ARITH_EQ : (∀ m : Nat, ∀ n : Nat, ((NUMERAL m) = (NUMERAL n)) = (m = n)) ∧ (((Nat.zero = Nat.zero) = True) ∧ ((∀ n : Nat, ((BIT0 n) = Nat.zero) = (n = Nat.zero)) ∧ ((∀ n : Nat, ((BIT1 n) = Nat.zero) = False) ∧ ((∀ n : Nat, (Nat.zero = (BIT0 n)) = (Nat.zero = n)) ∧ ((∀ n : Nat, (Nat.zero = (BIT1 n)) = False) ∧ ((∀ m : Nat, ∀ n : Nat, ((BIT0 m) = (BIT0 n)) = (m = n)) ∧ ((∀ m : Nat, ∀ n : Nat, ((BIT0 m) = (BIT1 n)) = False) ∧ ((∀ m : Nat, ∀ n : Nat, ((BIT1 m) = (BIT0 n)) = False) ∧ (∀ m : Nat, ∀ n : Nat, ((BIT1 m) = (BIT1 n)) = (m = n))))))))))
-axiom thm_ARITH_SUB : (∀ m : Nat, ∀ n : Nat, (Nat.sub (NUMERAL m) (NUMERAL n)) = (NUMERAL (Nat.sub m n))) ∧ (((Nat.sub Nat.zero Nat.zero) = Nat.zero) ∧ ((∀ n : Nat, (Nat.sub Nat.zero (BIT0 n)) = Nat.zero) ∧ ((∀ n : Nat, (Nat.sub Nat.zero (BIT1 n)) = Nat.zero) ∧ ((∀ n : Nat, (Nat.sub (BIT0 n) Nat.zero) = (BIT0 n)) ∧ ((∀ n : Nat, (Nat.sub (BIT1 n) Nat.zero) = (BIT1 n)) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.sub (BIT0 m) (BIT0 n)) = (BIT0 (Nat.sub m n))) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.sub (BIT0 m) (BIT1 n)) = (Nat.pred (BIT0 (Nat.sub m n)))) ∧ ((∀ m : Nat, ∀ n : Nat, (Nat.sub (BIT1 m) (BIT0 n)) = (@COND Nat _ (Nat.le n m) (BIT1 (Nat.sub m n)) Nat.zero)) ∧ (∀ m : Nat, ∀ n : Nat, (Nat.sub (BIT1 m) (BIT1 n)) = (BIT0 (Nat.sub m n)))))))))))
-axiom thm_EXP_2_NE_0 : ∀ n : Nat, ¬ ((Nat.pow (NUMERAL (BIT0 (BIT1 Nat.zero))) n) = (NUMERAL Nat.zero))
-axiom thm_INJ_INVERSE2 : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ P : A -> B -> C, (∀ x1 : A, ∀ y1 : B, ∀ x2 : A, ∀ y2 : B, ((P x1 y1) = (P x2 y2)) = ((x1 = x2) ∧ (y1 = y2))) -> ∃ X : C -> A, ∃ Y : C -> B, ∀ x : A, ∀ y : B, ((X (P x y)) = x) ∧ ((Y (P x y)) = y)
-axiom thm_NUMPAIR : ∀ x : Nat, ∀ y : Nat, (NUMPAIR x y) = (Nat.mul (Nat.pow (NUMERAL (BIT0 (BIT1 Nat.zero))) x) (Nat.add (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) y) (NUMERAL (BIT1 Nat.zero))))
-axiom thm_NUMPAIR_INJ_LEMMA : ∀ x1 : Nat, ∀ y1 : Nat, ∀ x2 : Nat, ∀ y2 : Nat, ((NUMPAIR x1 y1) = (NUMPAIR x2 y2)) -> x1 = x2
-axiom thm_NUMPAIR_INJ : ∀ x1 : Nat, ∀ y1 : Nat, ∀ x2 : Nat, ∀ y2 : Nat, ((NUMPAIR x1 y1) = (NUMPAIR x2 y2)) = ((x1 = x2) ∧ (y1 = y2))
-axiom thm_NUMSUM : ∀ b : Prop, ∀ x : Nat, (NUMSUM b x) = (@COND Nat _ b (Nat.succ (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) x)) (Nat.mul (NUMERAL (BIT0 (BIT1 Nat.zero))) x))
-axiom thm_NUMSUM_INJ : ∀ b1 : Prop, ∀ x1 : Nat, ∀ b2 : Prop, ∀ x2 : Nat, ((NUMSUM b1 x1) = (NUMSUM b2 x2)) = ((b1 = b2) ∧ (x1 = x2))
-axiom thm_INJN : ∀ {A : Type _} [Nonempty A], ∀ m : Nat, (@INJN A _ m) = (fun n : Nat => fun a : A => n = m)
-axiom thm_INJN_INJ : ∀ {A : Type _} [Nonempty A], ∀ n1 : Nat, ∀ n2 : Nat, ((@INJN A _ n1) = (@INJN A _ n2)) = (n1 = n2)
-axiom thm_INJA : ∀ {A : Type _} [Nonempty A], ∀ a : A, (@INJA A _ a) = (fun n : Nat => fun b : A => b = a)
-axiom thm_INJA_INJ : ∀ {A : Type _} [Nonempty A], ∀ a1 : A, ∀ a2 : A, ((@INJA A _ a1) = (@INJA A _ a2)) = (a1 = a2)
-axiom thm_INJF : ∀ {A : Type _} [Nonempty A], ∀ f : Nat -> Nat -> A -> Prop, (@INJF A _ f) = (fun n : Nat => f (NUMFST n) (NUMSND n))
-axiom thm_INJF_INJ : ∀ {A : Type _} [Nonempty A], ∀ f1 : Nat -> Nat -> A -> Prop, ∀ f2 : Nat -> Nat -> A -> Prop, ((@INJF A _ f1) = (@INJF A _ f2)) = (f1 = f2)
-axiom thm_INJP : ∀ {A : Type _} [Nonempty A], ∀ f1 : Nat -> A -> Prop, ∀ f2 : Nat -> A -> Prop, (@INJP A _ f1 f2) = (fun n : Nat => fun a : A => @COND Prop _ (NUMLEFT n) (f1 (NUMRIGHT n) a) (f2 (NUMRIGHT n) a))
-axiom thm_INJP_INJ : ∀ {A : Type _} [Nonempty A], ∀ f1 : Nat -> A -> Prop, ∀ f1' : Nat -> A -> Prop, ∀ f2 : Nat -> A -> Prop, ∀ f2' : Nat -> A -> Prop, ((@INJP A _ f1 f2) = (@INJP A _ f1' f2')) = ((f1 = f1') ∧ (f2 = f2'))
-axiom thm_ZCONSTR : ∀ {A : Type _} [Nonempty A], ∀ c : Nat, ∀ i : A, ∀ r : Nat -> Nat -> A -> Prop, (@ZCONSTR A _ c i r) = (@INJP A _ (@INJN A _ (Nat.succ c)) (@INJP A _ (@INJA A _ i) (@INJF A _ r)))
-axiom thm_ZBOT : ∀ {A : Type _} [Nonempty A], (@ZBOT A _) = (@INJP A _ (@INJN A _ (NUMERAL Nat.zero)) (@Classical.epsilon (Nat -> A -> Prop) _ (fun z : Nat -> A -> Prop => True)))
-axiom thm_ZCONSTR_ZBOT : ∀ {A : Type _} [Nonempty A], ∀ c : Nat, ∀ i : A, ∀ r : Nat -> Nat -> A -> Prop, ¬ ((@ZCONSTR A _ c i r) = (@ZBOT A _))
-axiom thm_ZRECSPACE_RULES : ∀ {A : Type _} [Nonempty A], (@ZRECSPACE A _ (@ZBOT A _)) ∧ (∀ c : Nat, ∀ i : A, ∀ r : Nat -> Nat -> A -> Prop, (∀ n : Nat, @ZRECSPACE A _ (r n)) -> @ZRECSPACE A _ (@ZCONSTR A _ c i r))
-axiom thm_ZRECSPACE_CASES : ∀ {A : Type _} [Nonempty A], ∀ a : Nat -> A -> Prop, (@ZRECSPACE A _ a) = ((a = (@ZBOT A _)) ∨ (∃ c : Nat, ∃ i : A, ∃ r : Nat -> Nat -> A -> Prop, (a = (@ZCONSTR A _ c i r)) ∧ (∀ n : Nat, @ZRECSPACE A _ (r n))))
-axiom thm_ZRECSPACE_INDUCT : ∀ {A : Type _} [Nonempty A], ∀ ZRECSPACE' : (Nat -> A -> Prop) -> Prop, ((ZRECSPACE' (@ZBOT A _)) ∧ (∀ c : Nat, ∀ i : A, ∀ r : Nat -> Nat -> A -> Prop, (∀ n : Nat, ZRECSPACE' (r n)) -> ZRECSPACE' (@ZCONSTR A _ c i r))) -> ∀ a : Nat -> A -> Prop, (@ZRECSPACE A _ a) -> ZRECSPACE' a
-axiom thm_BOTTOM : ∀ {A : Type _} [Nonempty A], (@BOTTOM A _) = (@_mk_rec A _ (@ZBOT A _))
-axiom thm_CONSTR : ∀ {A : Type _} [Nonempty A], ∀ c : Nat, ∀ i : A, ∀ r : Nat -> recspace A, (@CONSTR A _ c i r) = (@_mk_rec A _ (@ZCONSTR A _ c i (fun n : Nat => @_dest_rec A _ (r n))))
-axiom thm_MK_REC_INJ : ∀ {A : Type _} [Nonempty A], ∀ x : Nat -> A -> Prop, ∀ y : Nat -> A -> Prop, ((@_mk_rec A _ x) = (@_mk_rec A _ y)) -> ((@ZRECSPACE A _ x) ∧ (@ZRECSPACE A _ y)) -> x = y
-axiom thm_DEST_REC_INJ : ∀ {A : Type _} [Nonempty A], ∀ x : recspace A, ∀ y : recspace A, ((@_dest_rec A _ x) = (@_dest_rec A _ y)) = (x = y)
-axiom thm_CONSTR_BOT : ∀ {A : Type _} [Nonempty A], ∀ c : Nat, ∀ i : A, ∀ r : Nat -> recspace A, ¬ ((@CONSTR A _ c i r) = (@BOTTOM A _))
-axiom thm_CONSTR_INJ : ∀ {A : Type _} [Nonempty A], ∀ c1 : Nat, ∀ i1 : A, ∀ r1 : Nat -> recspace A, ∀ c2 : Nat, ∀ i2 : A, ∀ r2 : Nat -> recspace A, ((@CONSTR A _ c1 i1 r1) = (@CONSTR A _ c2 i2 r2)) = ((c1 = c2) ∧ ((i1 = i2) ∧ (r1 = r2)))
-axiom thm_CONSTR_IND : ∀ {A : Type _} [Nonempty A], ∀ P : (recspace A) -> Prop, ((P (@BOTTOM A _)) ∧ (∀ c : Nat, ∀ i : A, ∀ r : Nat -> recspace A, (∀ n : Nat, P (r n)) -> P (@CONSTR A _ c i r))) -> ∀ x : recspace A, P x
-axiom thm_CONSTR_REC : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ Fn : Nat -> A -> (Nat -> recspace A) -> (Nat -> B) -> B, ∃ f : (recspace A) -> B, ∀ c : Nat, ∀ i : A, ∀ r : Nat -> recspace A, (f (@CONSTR A _ c i r)) = (Fn c i r (fun n : Nat => f (r n)))
-axiom thm_FCONS : ∀ {A : Type _} [Nonempty A], (∀ a : A, ∀ f : Nat -> A, (@FCONS A _ a f (NUMERAL Nat.zero)) = a) ∧ (∀ a : A, ∀ f : Nat -> A, ∀ n : Nat, (@FCONS A _ a f (Nat.succ n)) = (f n))
-axiom thm_FCONS_UNDO : ∀ {A : Type _} [Nonempty A], ∀ f : Nat -> A, f = (@FCONS A _ (f (NUMERAL Nat.zero)) (@o Nat Nat A _ _ _ f Nat.succ))
-axiom thm_FNIL : ∀ {A : Type _} [Nonempty A], ∀ n : Nat, (@FNIL A _ n) = (@Classical.epsilon A _ (fun x : A => True))
-axiom thm_sum_INDUCT : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : (SUM A B) -> Prop, ((∀ a : A, P (@INL A B _ _ a)) ∧ (∀ a : B, P (@INR A B _ _ a))) -> ∀ x : SUM A B, P x
-axiom thm_sum_RECURSION : ∀ {A B Z' : Type _} [Nonempty A] [Nonempty B] [Nonempty Z'], ∀ INL' : A -> Z', ∀ INR' : B -> Z', ∃ fn : (SUM A B) -> Z', (∀ a : A, (fn (@INL A B _ _ a)) = (INL' a)) ∧ (∀ a : B, (fn (@INR A B _ _ a)) = (INR' a))
-axiom thm_OUTL : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (x : A), (@OUTL A B _ _ (@INL A B _ _ x)) = x
-axiom thm_OUTR : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (y : B), (@OUTR A B _ _ (@INR A B _ _ y)) = y
-axiom thm_option_INDUCT : ∀ {A : Type _} [Nonempty A], ∀ P : (Option A) -> Prop, ((P (@NONE A _)) ∧ (∀ a : A, P (@SOME A _ a))) -> ∀ x : Option A, P x
-axiom thm_option_RECURSION : ∀ {A Z' : Type _} [Nonempty A] [Nonempty Z'], ∀ NONE' : Z', ∀ SOME' : A -> Z', ∃ fn : (Option A) -> Z', ((fn (@NONE A _)) = NONE') ∧ (∀ a : A, (fn (@SOME A _ a)) = (SOME' a))
-axiom thm_list_INDUCT : ∀ {A : Type _} [Nonempty A], ∀ P : (List A) -> Prop, ((P (@NIL A _)) ∧ (∀ a0 : A, ∀ a1 : List A, (P a1) -> P (@CONS A _ a0 a1))) -> ∀ x : List A, P x
-axiom thm_list_RECURSION : ∀ {A Z' : Type _} [Nonempty A] [Nonempty Z'], ∀ NIL' : Z', ∀ CONS' : A -> (List A) -> Z' -> Z', ∃ fn : (List A) -> Z', ((fn (@NIL A _)) = NIL') ∧ (∀ a0 : A, ∀ a1 : List A, (fn (@CONS A _ a0 a1)) = (CONS' a0 a1 (fn a1)))
-axiom thm_FORALL_OPTION_THM : ∀ {A : Type _} [Nonempty A], ∀ P : (Option A) -> Prop, (∀ x : Option A, P x) = ((P (@NONE A _)) ∧ (∀ a : A, P (@SOME A _ a)))
-axiom thm_EXISTS_OPTION_THM : ∀ {A : Type _} [Nonempty A], ∀ P : (Option A) -> Prop, (∃ x : Option A, P x) = ((P (@NONE A _)) ∨ (∃ a : A, P (@SOME A _ a)))
-axiom thm_option_DISTINCT : ∀ {A : Type _} [Nonempty A], ∀ a : A, ¬ ((@SOME A _ a) = (@NONE A _))
-axiom thm_option_INJ : ∀ {A : Type _} [Nonempty A], ∀ a : A, ∀ b : A, ((@SOME A _ a) = (@SOME A _ b)) = (a = b)
-axiom thm_ISO : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ g : B -> A, ∀ f : A -> B, (@ISO A B _ _ f g) = ((∀ x : B, (f (g x)) = x) ∧ (∀ y : A, (g (f y)) = y))
-axiom thm_ISO_REFL : ∀ {A : Type _} [Nonempty A], @ISO A A _ _ (fun x : A => x) (fun x : A => x)
-axiom thm_ISO_FUN : ∀ {A A' B B' : Type _} [Nonempty A] [Nonempty A'] [Nonempty B] [Nonempty B'] (g : B -> B') (f' : A' -> A) (g' : B' -> B) (f : A -> A'), ((@ISO A A' _ _ f f') ∧ (@ISO B B' _ _ g g')) -> @ISO (A -> B) (A' -> B') _ _ (fun h : A -> B => fun a' : A' => g (h (f' a'))) (fun h : A' -> B' => fun a : A => g' (h (f a)))
-axiom thm_ISO_USAGE : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (g : B -> A) (f : A -> B), (@ISO A B _ _ f g) -> (∀ P : A -> Prop, (∀ x : A, P x) = (∀ x : B, P (g x))) ∧ ((∀ P : A -> Prop, (∃ x : A, P x) = (∃ x : B, P (g x))) ∧ (∀ a : A, ∀ b : B, (a = (g b)) = ((f a) = b)))
-axiom thm_HD : ∀ {A : Type _} [Nonempty A] (t : List A) (h : A), (@HD A _ (@CONS A _ h t)) = h
-axiom thm_TL : ∀ {A : Type _} [Nonempty A] (h : A) (t : List A), (@TL A _ (@CONS A _ h t)) = t
-axiom thm_APPEND : ∀ {A : Type _} [Nonempty A], (∀ l : List A, (@APPEND A _ (@NIL A _) l) = l) ∧ (∀ h : A, ∀ t : List A, ∀ l : List A, (@APPEND A _ (@CONS A _ h t) l) = (@CONS A _ h (@APPEND A _ t l)))
-axiom thm_REVERSE : ∀ {A : Type _} [Nonempty A] (l : List A) (x : A), ((@REVERSE A _ (@NIL A _)) = (@NIL A _)) ∧ ((@REVERSE A _ (@CONS A _ x l)) = (@APPEND A _ (@REVERSE A _ l) (@CONS A _ x (@NIL A _))))
-axiom thm_LENGTH : ∀ {A : Type _} [Nonempty A], ((@LENGTH A _ (@NIL A _)) = (NUMERAL Nat.zero)) ∧ (∀ h : A, ∀ t : List A, (@LENGTH A _ (@CONS A _ h t)) = (Nat.succ (@LENGTH A _ t)))
-axiom thm_MAP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], (∀ f : A -> B, (@MAP A B _ _ f (@NIL A _)) = (@NIL B _)) ∧ (∀ f : A -> B, ∀ h : A, ∀ t : List A, (@MAP A B _ _ f (@CONS A _ h t)) = (@CONS B _ (f h) (@MAP A B _ _ f t)))
-axiom thm_LAST : ∀ {A : Type _} [Nonempty A] (h : A) (t : List A), (@LAST A _ (@CONS A _ h t)) = (@COND A _ (t = (@NIL A _)) h (@LAST A _ t))
-axiom thm_BUTLAST : ∀ {A : Type _} [Nonempty A] (h : A) (t : List A), ((@BUTLAST A _ (@NIL A _)) = (@NIL A _)) ∧ ((@BUTLAST A _ (@CONS A _ h t)) = (@COND (List A) _ (t = (@NIL A _)) (@NIL A _) (@CONS A _ h (@BUTLAST A _ t))))
-axiom thm_REPLICATE : ∀ {A : Type _} [Nonempty A] (n : Nat) (x : A), ((@REPLICATE A _ (NUMERAL Nat.zero) x) = (@NIL A _)) ∧ ((@REPLICATE A _ (Nat.succ n) x) = (@CONS A _ x (@REPLICATE A _ n x)))
-axiom thm_NULL : ∀ {A : Type _} [Nonempty A] (h : A) (t : List A), ((@NULL A _ (@NIL A _)) = True) ∧ ((@NULL A _ (@CONS A _ h t)) = False)
-axiom thm_ALL : ∀ {A : Type _} [Nonempty A] (h : A) (P : A -> Prop) (t : List A), ((@ALL A _ P (@NIL A _)) = True) ∧ ((@ALL A _ P (@CONS A _ h t)) = ((P h) ∧ (@ALL A _ P t)))
-axiom thm_EX : ∀ {A : Type _} [Nonempty A] (h : A) (P : A -> Prop) (t : List A), ((@EX A _ P (@NIL A _)) = False) ∧ ((@EX A _ P (@CONS A _ h t)) = ((P h) ∨ (@EX A _ P t)))
-axiom thm_ITLIST : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (h : A) (f : A -> B -> B) (t : List A) (b : B), ((@ITLIST A B _ _ f (@NIL A _) b) = b) ∧ ((@ITLIST A B _ _ f (@CONS A _ h t) b) = (f h (@ITLIST A B _ _ f t b)))
-axiom thm_MEM : ∀ {A : Type _} [Nonempty A] (h : A) (x : A) (t : List A), ((@MEM A _ x (@NIL A _)) = False) ∧ ((@MEM A _ x (@CONS A _ h t)) = ((x = h) ∨ (@MEM A _ x t)))
-axiom thm_ALL2_DEF : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (h1' : A) (P : A -> B -> Prop) (t1 : List A) (l2 : List B), ((@ALL2 A B _ _ P (@NIL A _) l2) = (l2 = (@NIL B _))) ∧ ((@ALL2 A B _ _ P (@CONS A _ h1' t1) l2) = (@COND Prop _ (l2 = (@NIL B _)) False ((P h1' (@HD B _ l2)) ∧ (@ALL2 A B _ _ P t1 (@TL B _ l2)))))
-axiom thm_ALL2 : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (h1' : A) (h2' : B) (P : A -> B -> Prop) (t1 : List A) (t2 : List B), ((@ALL2 A B _ _ P (@NIL A _) (@NIL B _)) = True) ∧ (((@ALL2 A B _ _ P (@CONS A _ h1' t1) (@NIL B _)) = False) ∧ (((@ALL2 A B _ _ P (@NIL A _) (@CONS B _ h2' t2)) = False) ∧ ((@ALL2 A B _ _ P (@CONS A _ h1' t1) (@CONS B _ h2' t2)) = ((P h1' h2') ∧ (@ALL2 A B _ _ P t1 t2)))))
-axiom thm_MAP2_DEF : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C] (h1' : A) (f : A -> B -> C) (t1 : List A) (l : List B), ((@MAP2 A B C _ _ _ f (@NIL A _) l) = (@NIL C _)) ∧ ((@MAP2 A B C _ _ _ f (@CONS A _ h1' t1) l) = (@CONS C _ (f h1' (@HD B _ l)) (@MAP2 A B C _ _ _ f t1 (@TL B _ l))))
-axiom thm_MAP2 : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C] (h1' : A) (h2' : B) (f : A -> B -> C) (t1 : List A) (t2 : List B), ((@MAP2 A B C _ _ _ f (@NIL A _) (@NIL B _)) = (@NIL C _)) ∧ ((@MAP2 A B C _ _ _ f (@CONS A _ h1' t1) (@CONS B _ h2' t2)) = (@CONS C _ (f h1' h2') (@MAP2 A B C _ _ _ f t1 t2)))
-axiom thm_EL : ∀ {A : Type _} [Nonempty A] (n : Nat) (l : List A), ((@EL A _ (NUMERAL Nat.zero) l) = (@HD A _ l)) ∧ ((@EL A _ (Nat.succ n) l) = (@EL A _ n (@TL A _ l)))
-axiom thm_FILTER : ∀ {A : Type _} [Nonempty A] (h : A) (P : A -> Prop) (t : List A), ((@FILTER A _ P (@NIL A _)) = (@NIL A _)) ∧ ((@FILTER A _ P (@CONS A _ h t)) = (@COND (List A) _ (P h) (@CONS A _ h (@FILTER A _ P t)) (@FILTER A _ P t)))
-axiom thm_ASSOC : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (h : prod A B) (a : A) (t : List (prod A B)), (@ASSOC A B _ _ a (@CONS (prod A B) _ h t)) = (@COND B _ ((@prod_fst A B _ _ h) = a) (@prod_snd A B _ _ h) (@ASSOC A B _ _ a t))
-axiom thm_ITLIST2_DEF : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C] (h1' : A) (f : A -> B -> C -> C) (t1 : List A) (l2 : List B) (b : C), ((@ITLIST2 A B C _ _ _ f (@NIL A _) l2 b) = b) ∧ ((@ITLIST2 A B C _ _ _ f (@CONS A _ h1' t1) l2 b) = (f h1' (@HD B _ l2) (@ITLIST2 A B C _ _ _ f t1 (@TL B _ l2) b)))
-axiom thm_ITLIST2 : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C] (h1' : A) (h2' : B) (f : A -> B -> C -> C) (t1 : List A) (t2 : List B) (b : C), ((@ITLIST2 A B C _ _ _ f (@NIL A _) (@NIL B _) b) = b) ∧ ((@ITLIST2 A B C _ _ _ f (@CONS A _ h1' t1) (@CONS B _ h2' t2) b) = (f h1' h2' (@ITLIST2 A B C _ _ _ f t1 t2 b)))
-axiom thm_ZIP_DEF : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (h1' : A) (t1 : List A) (l2 : List B), ((@ZIP A B _ _ (@NIL A _) l2) = (@NIL (prod A B) _)) ∧ ((@ZIP A B _ _ (@CONS A _ h1' t1) l2) = (@CONS (prod A B) _ (@prod_mk A B _ _ h1' (@HD B _ l2)) (@ZIP A B _ _ t1 (@TL B _ l2))))
-axiom thm_ZIP : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (h1' : A) (h2' : B) (t1 : List A) (t2 : List B), ((@ZIP A B _ _ (@NIL A _) (@NIL B _)) = (@NIL (prod A B) _)) ∧ ((@ZIP A B _ _ (@CONS A _ h1' t1) (@CONS B _ h2' t2)) = (@CONS (prod A B) _ (@prod_mk A B _ _ h1' h2') (@ZIP A B _ _ t1 t2)))
-axiom thm_ALLPAIRS : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (h : A) (f : A -> B -> Prop) (t : List A) (l : List B), ((@ALLPAIRS A B _ _ f (@NIL A _) l) = True) ∧ ((@ALLPAIRS A B _ _ f (@CONS A _ h t) l) = ((@ALL B _ (f h) l) ∧ (@ALLPAIRS A B _ _ f t l)))
-axiom thm_PAIRWISE : ∀ {A : Type _} [Nonempty A] (h : A) (r : A -> A -> Prop) (t : List A), ((@PAIRWISE A _ r (@NIL A _)) = True) ∧ ((@PAIRWISE A _ r (@CONS A _ h t)) = ((@ALL A _ (r h) t) ∧ (@PAIRWISE A _ r t)))
-axiom thm_list_of_seq : ∀ {A : Type _} [Nonempty A] (s : Nat -> A) (n : Nat), ((@list_of_seq A _ s (NUMERAL Nat.zero)) = (@NIL A _)) ∧ ((@list_of_seq A _ s (Nat.succ n)) = (@APPEND A _ (@list_of_seq A _ s n) (@CONS A _ (s n) (@NIL A _))))
-axiom thm_NOT_CONS_NIL : ∀ {A : Type _} [Nonempty A], ∀ h : A, ∀ t : List A, ¬ ((@CONS A _ h t) = (@NIL A _))
-axiom thm_LAST_CLAUSES : ∀ {A : Type _} [Nonempty A] (h : A) (k : A) (t : List A), ((@LAST A _ (@CONS A _ h (@NIL A _))) = h) ∧ ((@LAST A _ (@CONS A _ h (@CONS A _ k t))) = (@LAST A _ (@CONS A _ k t)))
-axiom thm_APPEND_NIL : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (@APPEND A _ l (@NIL A _)) = l
-axiom thm_APPEND_ASSOC : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ∀ m : List A, ∀ n : List A, (@APPEND A _ l (@APPEND A _ m n)) = (@APPEND A _ (@APPEND A _ l m) n)
-axiom thm_REVERSE_APPEND : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ∀ m : List A, (@REVERSE A _ (@APPEND A _ l m)) = (@APPEND A _ (@REVERSE A _ m) (@REVERSE A _ l))
-axiom thm_REVERSE_REVERSE : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (@REVERSE A _ (@REVERSE A _ l)) = l
-axiom thm_REVERSE_EQ_EMPTY : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ((@REVERSE A _ l) = (@NIL A _)) = (l = (@NIL A _))
-axiom thm_CONS_11 : ∀ {A : Type _} [Nonempty A], ∀ h1' : A, ∀ h2' : A, ∀ t1 : List A, ∀ t2 : List A, ((@CONS A _ h1' t1) = (@CONS A _ h2' t2)) = ((h1' = h2') ∧ (t1 = t2))
-axiom thm_list_CASES : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (l = (@NIL A _)) ∨ (∃ h : A, ∃ t : List A, l = (@CONS A _ h t))
-axiom thm_LIST_EQ : ∀ {A : Type _} [Nonempty A], ∀ l1 : List A, ∀ l2 : List A, (l1 = l2) = (((@LENGTH A _ l1) = (@LENGTH A _ l2)) ∧ (∀ n : Nat, (Nat.lt n (@LENGTH A _ l2)) -> (@EL A _ n l1) = (@EL A _ n l2)))
-axiom thm_LENGTH_APPEND : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ∀ m : List A, (@LENGTH A _ (@APPEND A _ l m)) = (Nat.add (@LENGTH A _ l) (@LENGTH A _ m))
-axiom thm_MAP_APPEND : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ∀ l1 : List A, ∀ l2 : List A, (@MAP A B _ _ f (@APPEND A _ l1 l2)) = (@APPEND B _ (@MAP A B _ _ f l1) (@MAP A B _ _ f l2))
-axiom thm_LENGTH_MAP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ l : List A, ∀ f : A -> B, (@LENGTH B _ (@MAP A B _ _ f l)) = (@LENGTH A _ l)
-axiom thm_LENGTH_EQ_NIL : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ((@LENGTH A _ l) = (NUMERAL Nat.zero)) = (l = (@NIL A _))
-axiom thm_LENGTH_EQ_CONS : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ∀ n : Nat, ((@LENGTH A _ l) = (Nat.succ n)) = (∃ h : A, ∃ t : List A, (l = (@CONS A _ h t)) ∧ ((@LENGTH A _ t) = n))
-axiom thm_LENGTH_REVERSE : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (@LENGTH A _ (@REVERSE A _ l)) = (@LENGTH A _ l)
-axiom thm_MAP_o : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ f : A -> B, ∀ g : B -> C, ∀ l : List A, (@MAP A C _ _ (@o A B C _ _ _ g f) l) = (@MAP B C _ _ g (@MAP A B _ _ f l))
-axiom thm_MAP_EQ : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ∀ g : A -> B, ∀ l : List A, (@ALL A _ (fun x : A => (f x) = (g x)) l) -> (@MAP A B _ _ f l) = (@MAP A B _ _ g l)
-axiom thm_ALL_IMP : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : A -> Prop, ∀ l : List A, ((∀ x : A, ((@MEM A _ x l) ∧ (P x)) -> Q x) ∧ (@ALL A _ P l)) -> @ALL A _ Q l
-axiom thm_NOT_EX : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ l : List A, (¬ (@EX A _ P l)) = (@ALL A _ (fun x : A => ¬ (P x)) l)
-axiom thm_NOT_ALL : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ l : List A, (¬ (@ALL A _ P l)) = (@EX A _ (fun x : A => ¬ (P x)) l)
-axiom thm_ALL_MAP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : B -> Prop, ∀ f : A -> B, ∀ l : List A, (@ALL B _ P (@MAP A B _ _ f l)) = (@ALL A _ (@o A B Prop _ _ _ P f) l)
-axiom thm_ALL_EQ : ∀ {A : Type _} [Nonempty A] (R' : A -> Prop) (P : A -> Prop) (Q : A -> Prop), ∀ l : List A, ((@ALL A _ R' l) ∧ (∀ x : A, (R' x) -> (P x) = (Q x))) -> (@ALL A _ P l) = (@ALL A _ Q l)
-axiom thm_ALL_T : ∀ {A : Type _} [Nonempty A], ∀ l : List A, @ALL A _ (fun x : A => True) l
-axiom thm_MAP_EQ_ALL2 : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ∀ l : List A, ∀ m : List A, (@ALL2 A A _ _ (fun x : A => fun y : A => (f x) = (f y)) l m) -> (@MAP A B _ _ f l) = (@MAP A B _ _ f m)
-axiom thm_ALL2_MAP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : B -> A -> Prop, ∀ f : A -> B, ∀ l : List A, (@ALL2 B A _ _ P (@MAP A B _ _ f l) l) = (@ALL A _ (fun a : A => P (f a) a) l)
-axiom thm_MAP_EQ_DEGEN : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ∀ f : A -> A, (@ALL A _ (fun x : A => (f x) = x) l) -> (@MAP A A _ _ f l) = l
-axiom thm_ALL2_AND_RIGHT : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ l : List A, ∀ m : List B, ∀ P : A -> Prop, ∀ Q : A -> B -> Prop, (@ALL2 A B _ _ (fun x : A => fun y : B => (P x) ∧ (Q x y)) l m) = ((@ALL A _ P l) ∧ (@ALL2 A B _ _ Q l m))
-axiom thm_ITLIST_APPEND : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B -> B, ∀ a : B, ∀ l1 : List A, ∀ l2 : List A, (@ITLIST A B _ _ f (@APPEND A _ l1 l2) a) = (@ITLIST A B _ _ f l1 (@ITLIST A B _ _ f l2 a))
-axiom thm_ITLIST_EXTRA : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (a : A) (b : B), ∀ f : A -> B -> B, ∀ l : List A, (@ITLIST A B _ _ f (@APPEND A _ l (@CONS A _ a (@NIL A _))) b) = (@ITLIST A B _ _ f l (f a b))
-axiom thm_ALL_MP : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : A -> Prop, ∀ l : List A, ((@ALL A _ (fun x : A => (P x) -> Q x) l) ∧ (@ALL A _ P l)) -> @ALL A _ Q l
-axiom thm_AND_ALL : ∀ {A : Type _} [Nonempty A] (P : A -> Prop) (Q : A -> Prop), ∀ l : List A, ((@ALL A _ P l) ∧ (@ALL A _ Q l)) = (@ALL A _ (fun x : A => (P x) ∧ (Q x)) l)
-axiom thm_EX_IMP : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : A -> Prop, ∀ l : List A, ((∀ x : A, ((@MEM A _ x l) ∧ (P x)) -> Q x) ∧ (@EX A _ P l)) -> @EX A _ Q l
-axiom thm_ALL_MEM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ l : List A, (∀ x : A, (@MEM A _ x l) -> P x) = (@ALL A _ P l)
-axiom thm_LENGTH_REPLICATE : ∀ {A : Type _} [Nonempty A], ∀ n : Nat, ∀ x : A, (@LENGTH A _ (@REPLICATE A _ n x)) = n
-axiom thm_MEM_REPLICATE : ∀ {A : Type _} [Nonempty A], ∀ n : Nat, ∀ x : A, ∀ y : A, (@MEM A _ x (@REPLICATE A _ n y)) = ((x = y) ∧ (¬ (n = (NUMERAL Nat.zero))))
-axiom thm_EX_MAP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : B -> Prop, ∀ f : A -> B, ∀ l : List A, (@EX B _ P (@MAP A B _ _ f l)) = (@EX A _ (@o A B Prop _ _ _ P f) l)
-axiom thm_EXISTS_EX : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, ∀ l : List B, (∃ x : A, @EX B _ (P x) l) = (@EX B _ (fun s : B => ∃ x : A, P x s) l)
-axiom thm_FORALL_ALL : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, ∀ l : List B, (∀ x : A, @ALL B _ (P x) l) = (@ALL B _ (fun s : B => ∀ x : A, P x s) l)
-axiom thm_MEM_APPEND : ∀ {A : Type _} [Nonempty A], ∀ x : A, ∀ l1 : List A, ∀ l2 : List A, (@MEM A _ x (@APPEND A _ l1 l2)) = ((@MEM A _ x l1) ∨ (@MEM A _ x l2))
-axiom thm_MEM_MAP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ∀ y : B, ∀ l : List A, (@MEM B _ y (@MAP A B _ _ f l)) = (∃ x : A, (@MEM A _ x l) ∧ (y = (f x)))
-axiom thm_FILTER_APPEND : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ l1 : List A, ∀ l2 : List A, (@FILTER A _ P (@APPEND A _ l1 l2)) = (@APPEND A _ (@FILTER A _ P l1) (@FILTER A _ P l2))
-axiom thm_FILTER_MAP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : B -> Prop, ∀ f : A -> B, ∀ l : List A, (@FILTER B _ P (@MAP A B _ _ f l)) = (@MAP A B _ _ f (@FILTER A _ (@o A B Prop _ _ _ P f) l))
-axiom thm_MEM_FILTER : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ l : List A, ∀ x : A, (@MEM A _ x (@FILTER A _ P l)) = ((P x) ∧ (@MEM A _ x l))
-axiom thm_LENGTH_FILTER : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ l : List A, Nat.le (@LENGTH A _ (@FILTER A _ P l)) (@LENGTH A _ l)
-axiom thm_EX_MEM : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ l : List A, (∃ x : A, (P x) ∧ (@MEM A _ x l)) = (@EX A _ P l)
-axiom thm_MAP_FST_ZIP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ l1 : List A, ∀ l2 : List B, ((@LENGTH A _ l1) = (@LENGTH B _ l2)) -> (@MAP (prod A B) A _ _ (@prod_fst A B _ _) (@ZIP A B _ _ l1 l2)) = l1
-axiom thm_MAP_SND_ZIP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ l1 : List A, ∀ l2 : List B, ((@LENGTH A _ l1) = (@LENGTH B _ l2)) -> (@MAP (prod A B) B _ _ (@prod_snd A B _ _) (@ZIP A B _ _ l1 l2)) = l2
-axiom thm_LENGTH_ZIP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ l1 : List A, ∀ l2 : List B, ((@LENGTH A _ l1) = (@LENGTH B _ l2)) -> (@LENGTH (prod A B) _ (@ZIP A B _ _ l1 l2)) = (@LENGTH B _ l2)
-axiom thm_MEM_ASSOC : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ l : List (prod A B), ∀ x : A, (@MEM (prod A B) _ (@prod_mk A B _ _ x (@ASSOC A B _ _ x l)) l) = (@MEM A _ x (@MAP (prod A B) A _ _ (@prod_fst A B _ _) l))
-axiom thm_ALL_APPEND : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ l1 : List A, ∀ l2 : List A, (@ALL A _ P (@APPEND A _ l1 l2)) = ((@ALL A _ P l1) ∧ (@ALL A _ P l2))
-axiom thm_MEM_EL : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ∀ n : Nat, (Nat.lt n (@LENGTH A _ l)) -> @MEM A _ (@EL A _ n l) l
-axiom thm_MEM_EXISTS_EL : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ∀ x : A, (@MEM A _ x l) = (∃ i : Nat, (Nat.lt i (@LENGTH A _ l)) ∧ (x = (@EL A _ i l)))
-axiom thm_ALL_EL : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ l : List A, (∀ i : Nat, (Nat.lt i (@LENGTH A _ l)) -> P (@EL A _ i l)) = (@ALL A _ P l)
-axiom thm_ALL2_MAP2 : ∀ {A B C D : Type _} [Nonempty A] [Nonempty B] [Nonempty C] [Nonempty D] (P : B -> D -> Prop), ∀ f : A -> B, ∀ g : C -> D, ∀ l : List A, ∀ m : List C, (@ALL2 B D _ _ P (@MAP A B _ _ f l) (@MAP C D _ _ g m)) = (@ALL2 A C _ _ (fun x : A => fun y : C => P (f x) (g y)) l m)
-axiom thm_AND_ALL2 : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, ∀ Q : A -> B -> Prop, ∀ l : List A, ∀ m : List B, ((@ALL2 A B _ _ P l m) ∧ (@ALL2 A B _ _ Q l m)) = (@ALL2 A B _ _ (fun x : A => fun y : B => (P x y) ∧ (Q x y)) l m)
-axiom thm_ALLPAIRS_SYM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, ∀ l : List A, ∀ m : List B, (@ALLPAIRS A B _ _ P l m) = (@ALLPAIRS B A _ _ (fun x : B => fun y : A => P y x) m l)
-axiom thm_ALLPAIRS_MEM : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ P : A -> B -> Prop, ∀ l : List A, ∀ m : List B, (∀ x : A, ∀ y : B, ((@MEM A _ x l) ∧ (@MEM B _ y m)) -> P x y) = (@ALLPAIRS A B _ _ P l m)
-axiom thm_ALLPAIRS_MAP : ∀ {A B C D : Type _} [Nonempty A] [Nonempty B] [Nonempty C] [Nonempty D], ∀ P : B -> D -> Prop, ∀ f : A -> B, ∀ g : C -> D, ∀ l : List A, ∀ m : List C, (@ALLPAIRS B D _ _ P (@MAP A B _ _ f l) (@MAP C D _ _ g m)) = (@ALLPAIRS A C _ _ (fun x : A => fun y : C => P (f x) (g y)) l m)
-axiom thm_ALLPAIRS_EQ : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (R' : A -> B -> Prop) (R'' : A -> B -> Prop), ∀ l : List A, ∀ m : List B, ∀ P : A -> Prop, ∀ Q : B -> Prop, ((@ALL A _ P l) ∧ ((@ALL B _ Q m) ∧ (∀ p : A, ∀ q : B, ((P p) ∧ (Q q)) -> (R' p q) = (R'' p q)))) -> (@ALLPAIRS A B _ _ R' l m) = (@ALLPAIRS A B _ _ R'' l m)
-axiom thm_ALL2_ALL : ∀ {A : Type _} [Nonempty A], ∀ P : A -> A -> Prop, ∀ l : List A, (@ALL2 A A _ _ P l l) = (@ALL A _ (fun x : A => P x x) l)
-axiom thm_APPEND_EQ_NIL : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ∀ m : List A, ((@APPEND A _ l m) = (@NIL A _)) = ((l = (@NIL A _)) ∧ (m = (@NIL A _)))
-axiom thm_APPEND_LCANCEL : ∀ {A : Type _} [Nonempty A], ∀ l1 : List A, ∀ l2 : List A, ∀ l3 : List A, ((@APPEND A _ l1 l2) = (@APPEND A _ l1 l3)) = (l2 = l3)
-axiom thm_APPEND_RCANCEL : ∀ {A : Type _} [Nonempty A], ∀ l1 : List A, ∀ l2 : List A, ∀ l3 : List A, ((@APPEND A _ l1 l3) = (@APPEND A _ l2 l3)) = (l1 = l2)
-axiom thm_LENGTH_MAP2 : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ f : A -> B -> C, ∀ l : List A, ∀ m : List B, ((@LENGTH A _ l) = (@LENGTH B _ m)) -> (@LENGTH C _ (@MAP2 A B C _ _ _ f l m)) = (@LENGTH B _ m)
-axiom thm_EL_MAP2 : ∀ {A B C : Type _} [Nonempty A] [Nonempty B] [Nonempty C], ∀ f : A -> B -> C, ∀ l : List A, ∀ m : List B, ∀ k : Nat, ((Nat.lt k (@LENGTH A _ l)) ∧ (Nat.lt k (@LENGTH B _ m))) -> (@EL C _ k (@MAP2 A B C _ _ _ f l m)) = (f (@EL A _ k l) (@EL B _ k m))
-axiom thm_MAP_EQ_NIL : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ∀ l : List A, ((@MAP A B _ _ f l) = (@NIL B _)) = (l = (@NIL A _))
-axiom thm_INJECTIVE_MAP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, (∀ l : List A, ∀ m : List A, ((@MAP A B _ _ f l) = (@MAP A B _ _ f m)) -> l = m) = (∀ x : A, ∀ y : A, ((f x) = (f y)) -> x = y)
-axiom thm_SURJECTIVE_MAP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, (∀ m : List B, ∃ l : List A, (@MAP A B _ _ f l) = m) = (∀ y : B, ∃ x : A, (f x) = y)
-axiom thm_MAP_ID : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (@MAP A A _ _ (fun x : A => x) l) = l
-axiom thm_MAP_I : ∀ {A : Type _} [Nonempty A], (@MAP A A _ _ (@I A _)) = (@I (List A) _)
-axiom thm_BUTLAST_CLAUSES : ∀ {A : Type _} [Nonempty A], ((@BUTLAST A _ (@NIL A _)) = (@NIL A _)) ∧ ((∀ a : A, (@BUTLAST A _ (@CONS A _ a (@NIL A _))) = (@NIL A _)) ∧ (∀ a : A, ∀ h : A, ∀ t : List A, (@BUTLAST A _ (@CONS A _ a (@CONS A _ h t))) = (@CONS A _ a (@BUTLAST A _ (@CONS A _ h t)))))
-axiom thm_BUTLAST_APPEND : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ∀ m : List A, (@BUTLAST A _ (@APPEND A _ l m)) = (@COND (List A) _ (m = (@NIL A _)) (@BUTLAST A _ l) (@APPEND A _ l (@BUTLAST A _ m)))
-axiom thm_APPEND_BUTLAST_LAST : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (¬ (l = (@NIL A _))) -> (@APPEND A _ (@BUTLAST A _ l) (@CONS A _ (@LAST A _ l) (@NIL A _))) = l
-axiom thm_LAST_APPEND : ∀ {A : Type _} [Nonempty A], ∀ p : List A, ∀ q : List A, (@LAST A _ (@APPEND A _ p q)) = (@COND A _ (q = (@NIL A _)) (@LAST A _ p) (@LAST A _ q))
-axiom thm_LENGTH_TL : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (¬ (l = (@NIL A _))) -> (@LENGTH A _ (@TL A _ l)) = (Nat.sub (@LENGTH A _ l) (NUMERAL (BIT1 Nat.zero)))
-axiom thm_LAST_REVERSE : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (¬ (l = (@NIL A _))) -> (@LAST A _ (@REVERSE A _ l)) = (@HD A _ l)
-axiom thm_HD_REVERSE : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (¬ (l = (@NIL A _))) -> (@HD A _ (@REVERSE A _ l)) = (@LAST A _ l)
-axiom thm_EL_APPEND : ∀ {A : Type _} [Nonempty A], ∀ k : Nat, ∀ l : List A, ∀ m : List A, (@EL A _ k (@APPEND A _ l m)) = (@COND A _ (Nat.lt k (@LENGTH A _ l)) (@EL A _ k l) (@EL A _ (Nat.sub k (@LENGTH A _ l)) m))
-axiom thm_EL_TL : ∀ {A : Type _} [Nonempty A] (l : List A), ∀ n : Nat, (@EL A _ n (@TL A _ l)) = (@EL A _ (Nat.add n (NUMERAL (BIT1 Nat.zero))) l)
-axiom thm_EL_CONS : ∀ {A : Type _} [Nonempty A], ∀ n : Nat, ∀ h : A, ∀ t : List A, (@EL A _ n (@CONS A _ h t)) = (@COND A _ (n = (NUMERAL Nat.zero)) h (@EL A _ (Nat.sub n (NUMERAL (BIT1 Nat.zero))) t))
-axiom thm_LAST_EL : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (¬ (l = (@NIL A _))) -> (@LAST A _ l) = (@EL A _ (Nat.sub (@LENGTH A _ l) (NUMERAL (BIT1 Nat.zero))) l)
-axiom thm_HD_APPEND : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ∀ m : List A, (@HD A _ (@APPEND A _ l m)) = (@COND A _ (l = (@NIL A _)) (@HD A _ m) (@HD A _ l))
-axiom thm_CONS_HD_TL : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (¬ (l = (@NIL A _))) -> l = (@CONS A _ (@HD A _ l) (@TL A _ l))
-axiom thm_EL_MAP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ∀ n : Nat, ∀ l : List A, (Nat.lt n (@LENGTH A _ l)) -> (@EL B _ n (@MAP A B _ _ f l)) = (f (@EL A _ n l))
-axiom thm_MAP_REVERSE : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : A -> B, ∀ l : List A, (@REVERSE B _ (@MAP A B _ _ f l)) = (@MAP A B _ _ f (@REVERSE A _ l))
-axiom thm_ALL_FILTER : ∀ {A : Type _} [Nonempty A], ∀ P : A -> Prop, ∀ Q : A -> Prop, ∀ l : List A, (@ALL A _ P (@FILTER A _ Q l)) = (@ALL A _ (fun x : A => (Q x) -> P x) l)
-axiom thm_APPEND_SING : ∀ {A : Type _} [Nonempty A], ∀ h : A, ∀ t : List A, (@APPEND A _ (@CONS A _ h (@NIL A _)) t) = (@CONS A _ h t)
-axiom thm_MEM_APPEND_DECOMPOSE_LEFT : ∀ {A : Type _} [Nonempty A], ∀ x : A, ∀ l : List A, (@MEM A _ x l) = (∃ l1 : List A, ∃ l2 : List A, (¬ (@MEM A _ x l1)) ∧ (l = (@APPEND A _ l1 (@CONS A _ x l2))))
-axiom thm_MEM_APPEND_DECOMPOSE : ∀ {A : Type _} [Nonempty A], ∀ x : A, ∀ l : List A, (@MEM A _ x l) = (∃ l1 : List A, ∃ l2 : List A, l = (@APPEND A _ l1 (@CONS A _ x l2)))
-axiom thm_PAIRWISE_APPEND : ∀ {A : Type _} [Nonempty A], ∀ R' : A -> A -> Prop, ∀ l : List A, ∀ m : List A, (@PAIRWISE A _ R' (@APPEND A _ l m)) = ((@PAIRWISE A _ R' l) ∧ ((@PAIRWISE A _ R' m) ∧ (∀ x : A, ∀ y : A, ((@MEM A _ x l) ∧ (@MEM A _ y m)) -> R' x y)))
-axiom thm_PAIRWISE_MAP : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ R' : B -> B -> Prop, ∀ f : A -> B, ∀ l : List A, (@PAIRWISE B _ R' (@MAP A B _ _ f l)) = (@PAIRWISE A _ (fun x : A => fun y : A => R' (f x) (f y)) l)
-axiom thm_PAIRWISE_IMPLIES : ∀ {A : Type _} [Nonempty A], ∀ R' : A -> A -> Prop, ∀ R'' : A -> A -> Prop, ∀ l : List A, ((@PAIRWISE A _ R' l) ∧ (∀ x : A, ∀ y : A, ((@MEM A _ x l) ∧ ((@MEM A _ y l) ∧ (R' x y))) -> R'' x y)) -> @PAIRWISE A _ R'' l
-axiom thm_PAIRWISE_TRANSITIVE : ∀ {A : Type _} [Nonempty A], ∀ R' : A -> A -> Prop, ∀ x : A, ∀ y : A, ∀ l : List A, (∀ x' : A, ∀ y' : A, ∀ z : A, ((R' x' y') ∧ (R' y' z)) -> R' x' z) -> (@PAIRWISE A _ R' (@CONS A _ x (@CONS A _ y l))) = ((R' x y) ∧ (@PAIRWISE A _ R' (@CONS A _ y l)))
-axiom thm_LENGTH_LIST_OF_SEQ : ∀ {A : Type _} [Nonempty A], ∀ s : Nat -> A, ∀ n : Nat, (@LENGTH A _ (@list_of_seq A _ s n)) = n
-axiom thm_EL_LIST_OF_SEQ : ∀ {A : Type _} [Nonempty A], ∀ s : Nat -> A, ∀ m : Nat, ∀ n : Nat, (Nat.lt m n) -> (@EL A _ m (@list_of_seq A _ s n)) = (s m)
-axiom thm_LIST_OF_SEQ_EQ_NIL : ∀ {A : Type _} [Nonempty A], ∀ s : Nat -> A, ∀ n : Nat, ((@list_of_seq A _ s n) = (@NIL A _)) = (n = (NUMERAL Nat.zero))
-axiom thm_LIST_OF_SEQ_EQ_SELF : ∀ {A : Type _} [Nonempty A], ∀ l : List A, (@list_of_seq A _ (fun i : Nat => @EL A _ i l) (@LENGTH A _ l)) = l
-axiom thm_LENGTH_EQ_LIST_OF_SEQ : ∀ {A : Type _} [Nonempty A], ∀ l : List A, ∀ n : Nat, ((@LENGTH A _ l) = n) = (l = (@list_of_seq A _ (fun i : Nat => @EL A _ i l) n))
-axiom thm_MAP_LIST_OF_SEQ : ∀ {A B : Type _} [Nonempty A] [Nonempty B], ∀ f : Nat -> A, ∀ g : A -> B, ∀ n : Nat, (@MAP A B _ _ g (@list_of_seq A _ f n)) = (@list_of_seq B _ (@o Nat A B _ _ _ g f) n)
-axiom thm_LIST_OF_SEQ : ∀ {A : Type _} [Nonempty A], (∀ f : Nat -> A, (@list_of_seq A _ f (NUMERAL Nat.zero)) = (@NIL A _)) ∧ (∀ f : Nat -> A, ∀ n : Nat, (@list_of_seq A _ f (Nat.succ n)) = (@CONS A _ (f (NUMERAL Nat.zero)) (@list_of_seq A _ (@o Nat Nat A _ _ _ f Nat.succ) n)))
-axiom thm_MONO_ALL : ∀ {A : Type _} [Nonempty A] (P : A -> Prop) (Q : A -> Prop) (l : List A), (∀ x : A, (P x) -> Q x) -> (@ALL A _ P l) -> @ALL A _ Q l
-axiom thm_MONO_ALL2 : ∀ {A B : Type _} [Nonempty A] [Nonempty B] (P : A -> B -> Prop) (Q : A -> B -> Prop) (l : List A) (l' : List B), (∀ x : A, ∀ y : B, (P x y) -> Q x y) -> (@ALL2 A B _ _ P l l') -> @ALL2 A B _ _ Q l l'
-axiom thm_char_INDUCT : ∀ P : CHAR -> Prop, (∀ a0 : Prop, ∀ a1 : Prop, ∀ a2 : Prop, ∀ a3 : Prop, ∀ a4 : Prop, ∀ a5 : Prop, ∀ a6 : Prop, ∀ a7 : Prop, P (ASCII a0 a1 a2 a3 a4 a5 a6 a7)) -> ∀ x : CHAR, P x
-axiom thm_char_RECURSION : ∀ {Z' : Type _} [Nonempty Z'], ∀ f : Prop -> Prop -> Prop -> Prop -> Prop -> Prop -> Prop -> Prop -> Z', ∃ fn : CHAR -> Z', ∀ a0 : Prop, ∀ a1 : Prop, ∀ a2 : Prop, ∀ a3 : Prop, ∀ a4 : Prop, ∀ a5 : Prop, ∀ a6 : Prop, ∀ a7 : Prop, (fn (ASCII a0 a1 a2 a3 a4 a5 a6 a7)) = (f a0 a1 a2 a3 a4 a5 a6 a7)
-axiom thm_dist : ∀ n : Nat, ∀ m : Nat, (DIST (@prod_mk Nat Nat _ _ m n)) = (Nat.add (Nat.sub m n) (Nat.sub n m))
-axiom thm_DIST_REFL : ∀ n : Nat, (DIST (@prod_mk Nat Nat _ _ n n)) = (NUMERAL Nat.zero)
-axiom thm_DIST_LZERO : ∀ n : Nat, (DIST (@prod_mk Nat Nat _ _ (NUMERAL Nat.zero) n)) = n
-axiom thm_DIST_RZERO : ∀ n : Nat, (DIST (@prod_mk Nat Nat _ _ n (NUMERAL Nat.zero))) = n
-axiom thm_DIST_SYM : ∀ m : Nat, ∀ n : Nat, (DIST (@prod_mk Nat Nat _ _ m n)) = (DIST (@prod_mk Nat Nat _ _ n m))
-axiom thm_DIST_LADD : ∀ m : Nat, ∀ p : Nat, ∀ n : Nat, (DIST (@prod_mk Nat Nat _ _ (Nat.add m n) (Nat.add m p))) = (DIST (@prod_mk Nat Nat _ _ n p))
-axiom thm_DIST_RADD : ∀ m : Nat, ∀ p : Nat, ∀ n : Nat, (DIST (@prod_mk Nat Nat _ _ (Nat.add m p) (Nat.add n p))) = (DIST (@prod_mk Nat Nat _ _ m n))
-axiom thm_DIST_LADD_0 : ∀ m : Nat, ∀ n : Nat, (DIST (@prod_mk Nat Nat _ _ (Nat.add m n) m)) = n
-axiom thm_DIST_RADD_0 : ∀ m : Nat, ∀ n : Nat, (DIST (@prod_mk Nat Nat _ _ m (Nat.add m n))) = n
-axiom thm_DIST_LMUL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mul m (DIST (@prod_mk Nat Nat _ _ n p))) = (DIST (@prod_mk Nat Nat _ _ (Nat.mul m n) (Nat.mul m p)))
-axiom thm_DIST_RMUL : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, (Nat.mul (DIST (@prod_mk Nat Nat _ _ m n)) p) = (DIST (@prod_mk Nat Nat _ _ (Nat.mul m p) (Nat.mul n p)))
-axiom thm_DIST_EQ_0 : ∀ m : Nat, ∀ n : Nat, ((DIST (@prod_mk Nat Nat _ _ m n)) = (NUMERAL Nat.zero)) = (m = n)
-axiom thm_DIST_ELIM_THM : ∀ (y : Nat) (x : Nat) (P : Nat -> Prop), (P (DIST (@prod_mk Nat Nat _ _ x y))) = (∀ d : Nat, ((x = (Nat.add y d)) -> P d) ∧ ((y = (Nat.add x d)) -> P d))
-axiom thm_DIST_TRIANGLE_LE : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ∀ q : Nat, (Nat.le (Nat.add (DIST (@prod_mk Nat Nat _ _ m n)) (DIST (@prod_mk Nat Nat _ _ n p))) q) -> Nat.le (DIST (@prod_mk Nat Nat _ _ m p)) q
-axiom thm_DIST_TRIANGLES_LE : ∀ m : Nat, ∀ n : Nat, ∀ p : Nat, ∀ q : Nat, ∀ r : Nat, ∀ s : Nat, ((Nat.le (DIST (@prod_mk Nat Nat _ _ m n)) r) ∧ (Nat.le (DIST (@prod_mk Nat Nat _ _ p q)) s)) -> Nat.le (DIST (@prod_mk Nat Nat _ _ m p)) (Nat.add (DIST (@prod_mk Nat Nat _ _ n q)) (Nat.add r s))
-axiom thm_BOUNDS_LINEAR : ∀ A : Nat, ∀ B : Nat, ∀ C : Nat, (∀ n : Nat, Nat.le (Nat.mul A n) (Nat.add (Nat.mul B n) C)) = (Nat.le A B)
-axiom thm_BOUNDS_LINEAR_0 : ∀ A : Nat, ∀ B : Nat, (∀ n : Nat, Nat.le (Nat.mul A n) B) = (A = (NUMERAL Nat.zero))
-axiom thm_BOUNDS_DIVIDED : ∀ P : Nat -> Nat, (∃ B : Nat, ∀ n : Nat, Nat.le (P n) B) = (∃ A : Nat, ∃ B : Nat, ∀ n : Nat, Nat.le (Nat.mul n (P n)) (Nat.add (Nat.mul A n) B))
-axiom thm_BOUNDS_NOTZERO : ∀ P : Nat -> Nat -> Nat, ∀ A : Nat, ∀ B : Nat, (((P (NUMERAL Nat.zero) (NUMERAL Nat.zero)) = (NUMERAL Nat.zero)) ∧ (∀ m : Nat, ∀ n : Nat, Nat.le (P m n) (Nat.add (Nat.mul A (Nat.add m n)) B))) -> ∃ B' : Nat, ∀ m : Nat, ∀ n : Nat, Nat.le (P m n) (Nat.mul B' (Nat.add m n))
-axiom thm_BOUNDS_IGNORE : ∀ P : Nat -> Nat, ∀ Q : Nat -> Nat, (∃ B : Nat, ∀ i : Nat, Nat.le (P i) (Nat.add (Q i) B)) = (∃ B : Nat, ∃ N' : Nat, ∀ i : Nat, (Nat.le N' i) -> Nat.le (P i) (Nat.add (Q i) B))
-axiom thm_is_nadd : ∀ x : Nat -> Nat, (is_nadd x) = (∃ B : Nat, ∀ m : Nat, ∀ n : Nat, Nat.le (DIST (@prod_mk Nat Nat _ _ (Nat.mul m (x n)) (Nat.mul n (x m)))) (Nat.mul B (Nat.add m n)))
-axiom thm_is_nadd_0 : is_nadd (fun n : Nat => NUMERAL Nat.zero)
-axiom thm_NADD_CAUCHY : ∀ x : nadd, ∃ B : Nat, ∀ m : Nat, ∀ n : Nat, Nat.le (DIST (@prod_mk Nat Nat _ _ (Nat.mul m (dest_nadd x n)) (Nat.mul n (dest_nadd x m)))) (Nat.mul B (Nat.add m n))
-axiom thm_NADD_BOUND : ∀ x : nadd, ∃ A : Nat, ∃ B : Nat, ∀ n : Nat, Nat.le (dest_nadd x n) (Nat.add (Nat.mul A n) B)
-axiom thm_NADD_MULTIPLICATIVE : ∀ x : nadd, ∃ B : Nat, ∀ m : Nat, ∀ n : Nat, Nat.le (DIST (@prod_mk Nat Nat _ _ (dest_nadd x (Nat.mul m n)) (Nat.mul m (dest_nadd x n)))) (Nat.add (Nat.mul B m) B)
-axiom thm_NADD_ADDITIVE : ∀ x : nadd, ∃ B : Nat, ∀ m : Nat, ∀ n : Nat, Nat.le (DIST (@prod_mk Nat Nat _ _ (dest_nadd x (Nat.add m n)) (Nat.add (dest_nadd x m) (dest_nadd x n)))) B
-axiom thm_NADD_SUC : ∀ x : nadd, ∃ B : Nat, ∀ n : Nat, Nat.le (DIST (@prod_mk Nat Nat _ _ (dest_nadd x (Nat.succ n)) (dest_nadd x n))) B
-axiom thm_NADD_DIST_LEMMA : ∀ x : nadd, ∃ B : Nat, ∀ m : Nat, ∀ n : Nat, Nat.le (DIST (@prod_mk Nat Nat _ _ (dest_nadd x (Nat.add m n)) (dest_nadd x m))) (Nat.mul B n)
-axiom thm_NADD_DIST : ∀ x : nadd, ∃ B : Nat, ∀ m : Nat, ∀ n : Nat, Nat.le (DIST (@prod_mk Nat Nat _ _ (dest_nadd x m) (dest_nadd x n))) (Nat.mul B (DIST (@prod_mk Nat Nat _ _ m n)))
-axiom thm_NADD_ALTMUL : ∀ x : nadd, ∀ y : nadd, ∃ A : Nat, ∃ B : Nat, ∀ n : Nat, Nat.le (DIST (@prod_mk Nat Nat _ _ (Nat.mul n (dest_nadd x (dest_nadd y n))) (Nat.mul (dest_nadd x n) (dest_nadd y n)))) (Nat.add (Nat.mul A n) B)
-axiom thm_nadd_eq : ∀ x : nadd, ∀ y : nadd, (nadd_eq x y) = (∃ B : Nat, ∀ n : Nat, Nat.le (DIST (@prod_mk Nat Nat _ _ (dest_nadd x n) (dest_nadd y n))) B)
-axiom thm_NADD_EQ_REFL : ∀ x : nadd, nadd_eq x x
-axiom thm_NADD_EQ_SYM : ∀ x : nadd, ∀ y : nadd, (nadd_eq x y) = (nadd_eq y x)
-axiom thm_NADD_EQ_TRANS : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, ((nadd_eq x y) ∧ (nadd_eq y z)) -> nadd_eq x z
-axiom thm_nadd_of_num : ∀ k : Nat, (nadd_of_num k) = (mk_nadd (fun n : Nat => Nat.mul k n))
-axiom thm_NADD_OF_NUM : ∀ k : Nat, (dest_nadd (nadd_of_num k)) = (fun n : Nat => Nat.mul k n)
-axiom thm_NADD_OF_NUM_WELLDEF : ∀ m : Nat, ∀ n : Nat, (m = n) -> nadd_eq (nadd_of_num m) (nadd_of_num n)
-axiom thm_NADD_OF_NUM_EQ : ∀ m : Nat, ∀ n : Nat, (nadd_eq (nadd_of_num m) (nadd_of_num n)) = (m = n)
-axiom thm_nadd_le : ∀ x : nadd, ∀ y : nadd, (nadd_le x y) = (∃ B : Nat, ∀ n : Nat, Nat.le (dest_nadd x n) (Nat.add (dest_nadd y n) B))
-axiom thm_NADD_LE_WELLDEF_LEMMA : ∀ x : nadd, ∀ x' : nadd, ∀ y : nadd, ∀ y' : nadd, ((nadd_eq x x') ∧ ((nadd_eq y y') ∧ (nadd_le x y))) -> nadd_le x' y'
-axiom thm_NADD_LE_WELLDEF : ∀ x : nadd, ∀ x' : nadd, ∀ y : nadd, ∀ y' : nadd, ((nadd_eq x x') ∧ (nadd_eq y y')) -> (nadd_le x y) = (nadd_le x' y')
-axiom thm_NADD_LE_REFL : ∀ x : nadd, nadd_le x x
-axiom thm_NADD_LE_TRANS : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, ((nadd_le x y) ∧ (nadd_le y z)) -> nadd_le x z
-axiom thm_NADD_LE_ANTISYM : ∀ x : nadd, ∀ y : nadd, ((nadd_le x y) ∧ (nadd_le y x)) = (nadd_eq x y)
-axiom thm_NADD_LE_TOTAL_LEMMA : ∀ x : nadd, ∀ y : nadd, (¬ (nadd_le x y)) -> ∀ B : Nat, ∃ n : Nat, (¬ (n = (NUMERAL Nat.zero))) ∧ (Nat.lt (Nat.add (dest_nadd y n) B) (dest_nadd x n))
-axiom thm_NADD_LE_TOTAL : ∀ x : nadd, ∀ y : nadd, (nadd_le x y) ∨ (nadd_le y x)
-axiom thm_NADD_ARCH : ∀ x : nadd, ∃ n : Nat, nadd_le x (nadd_of_num n)
-axiom thm_NADD_OF_NUM_LE : ∀ m : Nat, ∀ n : Nat, (nadd_le (nadd_of_num m) (nadd_of_num n)) = (Nat.le m n)
-axiom thm_nadd_add : ∀ x : nadd, ∀ y : nadd, (nadd_add x y) = (mk_nadd (fun n : Nat => Nat.add (dest_nadd x n) (dest_nadd y n)))
-axiom thm_NADD_ADD : ∀ x : nadd, ∀ y : nadd, (dest_nadd (nadd_add x y)) = (fun n : Nat => Nat.add (dest_nadd x n) (dest_nadd y n))
-axiom thm_NADD_ADD_WELLDEF : ∀ x : nadd, ∀ x' : nadd, ∀ y : nadd, ∀ y' : nadd, ((nadd_eq x x') ∧ (nadd_eq y y')) -> nadd_eq (nadd_add x y) (nadd_add x' y')
-axiom thm_NADD_ADD_SYM : ∀ x : nadd, ∀ y : nadd, nadd_eq (nadd_add x y) (nadd_add y x)
-axiom thm_NADD_ADD_ASSOC : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, nadd_eq (nadd_add x (nadd_add y z)) (nadd_add (nadd_add x y) z)
-axiom thm_NADD_ADD_LID : ∀ x : nadd, nadd_eq (nadd_add (nadd_of_num (NUMERAL Nat.zero)) x) x
-axiom thm_NADD_ADD_LCANCEL : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, (nadd_eq (nadd_add x y) (nadd_add x z)) -> nadd_eq y z
-axiom thm_NADD_LE_ADD : ∀ x : nadd, ∀ y : nadd, nadd_le x (nadd_add x y)
-axiom thm_NADD_LE_EXISTS : ∀ x : nadd, ∀ y : nadd, (nadd_le x y) -> ∃ d : nadd, nadd_eq y (nadd_add x d)
-axiom thm_NADD_OF_NUM_ADD : ∀ m : Nat, ∀ n : Nat, nadd_eq (nadd_add (nadd_of_num m) (nadd_of_num n)) (nadd_of_num (Nat.add m n))
-axiom thm_nadd_mul : ∀ x : nadd, ∀ y : nadd, (nadd_mul x y) = (mk_nadd (fun n : Nat => dest_nadd x (dest_nadd y n)))
-axiom thm_NADD_MUL : ∀ x : nadd, ∀ y : nadd, (dest_nadd (nadd_mul x y)) = (fun n : Nat => dest_nadd x (dest_nadd y n))
-axiom thm_NADD_MUL_SYM : ∀ x : nadd, ∀ y : nadd, nadd_eq (nadd_mul x y) (nadd_mul y x)
-axiom thm_NADD_MUL_ASSOC : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, nadd_eq (nadd_mul x (nadd_mul y z)) (nadd_mul (nadd_mul x y) z)
-axiom thm_NADD_MUL_LID : ∀ x : nadd, nadd_eq (nadd_mul (nadd_of_num (NUMERAL (BIT1 Nat.zero))) x) x
-axiom thm_NADD_LDISTRIB : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, nadd_eq (nadd_mul x (nadd_add y z)) (nadd_add (nadd_mul x y) (nadd_mul x z))
-axiom thm_NADD_MUL_WELLDEF_LEMMA : ∀ x : nadd, ∀ y : nadd, ∀ y' : nadd, (nadd_eq y y') -> nadd_eq (nadd_mul x y) (nadd_mul x y')
-axiom thm_NADD_MUL_WELLDEF : ∀ x : nadd, ∀ x' : nadd, ∀ y : nadd, ∀ y' : nadd, ((nadd_eq x x') ∧ (nadd_eq y y')) -> nadd_eq (nadd_mul x y) (nadd_mul x' y')
-axiom thm_NADD_OF_NUM_MUL : ∀ m : Nat, ∀ n : Nat, nadd_eq (nadd_mul (nadd_of_num m) (nadd_of_num n)) (nadd_of_num (Nat.mul m n))
-axiom thm_NADD_LE_0 : ∀ x : nadd, nadd_le (nadd_of_num (NUMERAL Nat.zero)) x
-axiom thm_NADD_EQ_IMP_LE : ∀ x : nadd, ∀ y : nadd, (nadd_eq x y) -> nadd_le x y
-axiom thm_NADD_LE_LMUL : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, (nadd_le y z) -> nadd_le (nadd_mul x y) (nadd_mul x z)
-axiom thm_NADD_LE_RMUL : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, (nadd_le x y) -> nadd_le (nadd_mul x z) (nadd_mul y z)
-axiom thm_NADD_LE_RADD : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, (nadd_le (nadd_add x z) (nadd_add y z)) = (nadd_le x y)
-axiom thm_NADD_LE_LADD : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, (nadd_le (nadd_add x y) (nadd_add x z)) = (nadd_le y z)
-axiom thm_NADD_RDISTRIB : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, nadd_eq (nadd_mul (nadd_add x y) z) (nadd_add (nadd_mul x z) (nadd_mul y z))
-axiom thm_NADD_ARCH_MULT : ∀ x : nadd, ∀ k : Nat, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∃ N' : Nat, nadd_le (nadd_of_num k) (nadd_mul (nadd_of_num N') x)
-axiom thm_NADD_ARCH_ZERO : ∀ x : nadd, ∀ k : nadd, (∀ n : Nat, nadd_le (nadd_mul (nadd_of_num n) x) k) -> nadd_eq x (nadd_of_num (NUMERAL Nat.zero))
-axiom thm_NADD_ARCH_LEMMA : ∀ x : nadd, ∀ y : nadd, ∀ z : nadd, (∀ n : Nat, nadd_le (nadd_mul (nadd_of_num n) x) (nadd_add (nadd_mul (nadd_of_num n) y) z)) -> nadd_le x y
-axiom thm_NADD_COMPLETE : ∀ P : nadd -> Prop, ((∃ x : nadd, P x) ∧ (∃ M : nadd, ∀ x : nadd, (P x) -> nadd_le x M)) -> ∃ M : nadd, (∀ x : nadd, (P x) -> nadd_le x M) ∧ (∀ M' : nadd, (∀ x : nadd, (P x) -> nadd_le x M') -> nadd_le M M')
-axiom thm_NADD_UBOUND : ∀ x : nadd, ∃ B : Nat, ∃ N' : Nat, ∀ n : Nat, (Nat.le N' n) -> Nat.le (dest_nadd x n) (Nat.mul B n)
-axiom thm_NADD_NONZERO : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∃ N' : Nat, ∀ n : Nat, (Nat.le N' n) -> ¬ ((dest_nadd x n) = (NUMERAL Nat.zero))
-axiom thm_NADD_LBOUND : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∃ A : Nat, ∃ N' : Nat, ∀ n : Nat, (Nat.le N' n) -> Nat.le n (Nat.mul A (dest_nadd x n))
-axiom thm_nadd_rinv : ∀ x : nadd, (nadd_rinv x) = (fun n : Nat => Nat.div (Nat.mul n n) (dest_nadd x n))
-axiom thm_NADD_MUL_LINV_LEMMA0 : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∃ A : Nat, ∃ B : Nat, ∀ n : Nat, Nat.le (nadd_rinv x n) (Nat.add (Nat.mul A n) B)
-axiom thm_NADD_MUL_LINV_LEMMA1 : ∀ x : nadd, ∀ n : Nat, (¬ ((dest_nadd x n) = (NUMERAL Nat.zero))) -> Nat.le (DIST (@prod_mk Nat Nat _ _ (Nat.mul (dest_nadd x n) (nadd_rinv x n)) (Nat.mul n n))) (dest_nadd x n)
-axiom thm_NADD_MUL_LINV_LEMMA2 : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∃ N' : Nat, ∀ n : Nat, (Nat.le N' n) -> Nat.le (DIST (@prod_mk Nat Nat _ _ (Nat.mul (dest_nadd x n) (nadd_rinv x n)) (Nat.mul n n))) (dest_nadd x n)
-axiom thm_NADD_MUL_LINV_LEMMA3 : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∃ N' : Nat, ∀ m : Nat, ∀ n : Nat, (Nat.le N' n) -> Nat.le (DIST (@prod_mk Nat Nat _ _ (Nat.mul m (Nat.mul (dest_nadd x m) (Nat.mul (dest_nadd x n) (nadd_rinv x n)))) (Nat.mul m (Nat.mul (dest_nadd x m) (Nat.mul n n))))) (Nat.mul m (Nat.mul (dest_nadd x m) (dest_nadd x n)))
-axiom thm_NADD_MUL_LINV_LEMMA4 : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∃ N' : Nat, ∀ m : Nat, ∀ n : Nat, ((Nat.le N' m) ∧ (Nat.le N' n)) -> Nat.le (Nat.mul (Nat.mul (dest_nadd x m) (dest_nadd x n)) (DIST (@prod_mk Nat Nat _ _ (Nat.mul m (nadd_rinv x n)) (Nat.mul n (nadd_rinv x m))))) (Nat.add (Nat.mul (Nat.mul m n) (DIST (@prod_mk Nat Nat _ _ (Nat.mul m (dest_nadd x n)) (Nat.mul n (dest_nadd x m))))) (Nat.mul (Nat.mul (dest_nadd x m) (dest_nadd x n)) (Nat.add m n)))
-axiom thm_NADD_MUL_LINV_LEMMA5 : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∃ B : Nat, ∃ N' : Nat, ∀ m : Nat, ∀ n : Nat, ((Nat.le N' m) ∧ (Nat.le N' n)) -> Nat.le (Nat.mul (Nat.mul (dest_nadd x m) (dest_nadd x n)) (DIST (@prod_mk Nat Nat _ _ (Nat.mul m (nadd_rinv x n)) (Nat.mul n (nadd_rinv x m))))) (Nat.mul B (Nat.mul (Nat.mul m n) (Nat.add m n)))
-axiom thm_NADD_MUL_LINV_LEMMA6 : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∃ B : Nat, ∃ N' : Nat, ∀ m : Nat, ∀ n : Nat, ((Nat.le N' m) ∧ (Nat.le N' n)) -> Nat.le (Nat.mul (Nat.mul m n) (DIST (@prod_mk Nat Nat _ _ (Nat.mul m (nadd_rinv x n)) (Nat.mul n (nadd_rinv x m))))) (Nat.mul B (Nat.mul (Nat.mul m n) (Nat.add m n)))
-axiom thm_NADD_MUL_LINV_LEMMA7 : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∃ B : Nat, ∃ N' : Nat, ∀ m : Nat, ∀ n : Nat, ((Nat.le N' m) ∧ (Nat.le N' n)) -> Nat.le (DIST (@prod_mk Nat Nat _ _ (Nat.mul m (nadd_rinv x n)) (Nat.mul n (nadd_rinv x m)))) (Nat.mul B (Nat.add m n))
-axiom thm_NADD_MUL_LINV_LEMMA7a : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∀ N' : Nat, ∃ A : Nat, ∃ B : Nat, ∀ m : Nat, ∀ n : Nat, (Nat.le m N') -> Nat.le (DIST (@prod_mk Nat Nat _ _ (Nat.mul m (nadd_rinv x n)) (Nat.mul n (nadd_rinv x m)))) (Nat.add (Nat.mul A n) B)
-axiom thm_NADD_MUL_LINV_LEMMA8 : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> ∃ B : Nat, ∀ m : Nat, ∀ n : Nat, Nat.le (DIST (@prod_mk Nat Nat _ _ (Nat.mul m (nadd_rinv x n)) (Nat.mul n (nadd_rinv x m)))) (Nat.mul B (Nat.add m n))
-axiom thm_nadd_inv : ∀ x : nadd, (nadd_inv x) = (@COND nadd _ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero))) (nadd_of_num (NUMERAL Nat.zero)) (mk_nadd (nadd_rinv x)))
-axiom thm_NADD_INV : ∀ x : nadd, (dest_nadd (nadd_inv x)) = (@COND (Nat -> Nat) _ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero))) (fun n : Nat => NUMERAL Nat.zero) (nadd_rinv x))
-axiom thm_NADD_MUL_LINV : ∀ x : nadd, (¬ (nadd_eq x (nadd_of_num (NUMERAL Nat.zero)))) -> nadd_eq (nadd_mul (nadd_inv x) x) (nadd_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_NADD_INV_0 : nadd_eq (nadd_inv (nadd_of_num (NUMERAL Nat.zero))) (nadd_of_num (NUMERAL Nat.zero))
-axiom thm_NADD_INV_WELLDEF : ∀ x : nadd, ∀ y : nadd, (nadd_eq x y) -> nadd_eq (nadd_inv x) (nadd_inv y)
-axiom thm_HREAL_OF_NUM_EQ : ∀ m : Nat, ∀ n : Nat, ((hreal_of_num m) = (hreal_of_num n)) = (m = n)
-axiom thm_HREAL_OF_NUM_LE : ∀ m : Nat, ∀ n : Nat, (hreal_le (hreal_of_num m) (hreal_of_num n)) = (Nat.le m n)
-axiom thm_HREAL_OF_NUM_ADD : ∀ m : Nat, ∀ n : Nat, (hreal_add (hreal_of_num m) (hreal_of_num n)) = (hreal_of_num (Nat.add m n))
-axiom thm_HREAL_OF_NUM_MUL : ∀ m : Nat, ∀ n : Nat, (hreal_mul (hreal_of_num m) (hreal_of_num n)) = (hreal_of_num (Nat.mul m n))
-axiom thm_HREAL_LE_REFL : ∀ x : hreal, hreal_le x x
-axiom thm_HREAL_LE_TRANS : ∀ x : hreal, ∀ y : hreal, ∀ z : hreal, ((hreal_le x y) ∧ (hreal_le y z)) -> hreal_le x z
-axiom thm_HREAL_LE_ANTISYM : ∀ x : hreal, ∀ y : hreal, ((hreal_le x y) ∧ (hreal_le y x)) = (x = y)
-axiom thm_HREAL_LE_TOTAL : ∀ x : hreal, ∀ y : hreal, (hreal_le x y) ∨ (hreal_le y x)
-axiom thm_HREAL_LE_ADD : ∀ x : hreal, ∀ y : hreal, hreal_le x (hreal_add x y)
-axiom thm_HREAL_LE_EXISTS : ∀ x : hreal, ∀ y : hreal, (hreal_le x y) -> ∃ d : hreal, y = (hreal_add x d)
-axiom thm_HREAL_ARCH : ∀ x : hreal, ∃ n : Nat, hreal_le x (hreal_of_num n)
-axiom thm_HREAL_ADD_SYM : ∀ x : hreal, ∀ y : hreal, (hreal_add x y) = (hreal_add y x)
-axiom thm_HREAL_ADD_ASSOC : ∀ x : hreal, ∀ y : hreal, ∀ z : hreal, (hreal_add x (hreal_add y z)) = (hreal_add (hreal_add x y) z)
-axiom thm_HREAL_ADD_LID : ∀ x : hreal, (hreal_add (hreal_of_num (NUMERAL Nat.zero)) x) = x
-axiom thm_HREAL_ADD_LCANCEL : ∀ x : hreal, ∀ y : hreal, ∀ z : hreal, ((hreal_add x y) = (hreal_add x z)) -> y = z
-axiom thm_HREAL_MUL_SYM : ∀ x : hreal, ∀ y : hreal, (hreal_mul x y) = (hreal_mul y x)
-axiom thm_HREAL_MUL_ASSOC : ∀ x : hreal, ∀ y : hreal, ∀ z : hreal, (hreal_mul x (hreal_mul y z)) = (hreal_mul (hreal_mul x y) z)
-axiom thm_HREAL_MUL_LID : ∀ x : hreal, (hreal_mul (hreal_of_num (NUMERAL (BIT1 Nat.zero))) x) = x
-axiom thm_HREAL_ADD_LDISTRIB : ∀ x : hreal, ∀ y : hreal, ∀ z : hreal, (hreal_mul x (hreal_add y z)) = (hreal_add (hreal_mul x y) (hreal_mul x z))
-axiom thm_HREAL_MUL_LINV : ∀ x : hreal, (¬ (x = (hreal_of_num (NUMERAL Nat.zero)))) -> (hreal_mul (hreal_inv x) x) = (hreal_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_HREAL_INV_0 : (hreal_inv (hreal_of_num (NUMERAL Nat.zero))) = (hreal_of_num (NUMERAL Nat.zero))
-axiom thm_HREAL_LE_EXISTS_DEF : ∀ m : hreal, ∀ n : hreal, (hreal_le m n) = (∃ d : hreal, n = (hreal_add m d))
-axiom thm_HREAL_EQ_ADD_LCANCEL : ∀ m : hreal, ∀ n : hreal, ∀ p : hreal, ((hreal_add m n) = (hreal_add m p)) = (n = p)
-axiom thm_HREAL_EQ_ADD_RCANCEL : ∀ m : hreal, ∀ n : hreal, ∀ p : hreal, ((hreal_add m p) = (hreal_add n p)) = (m = n)
-axiom thm_HREAL_LE_ADD_LCANCEL : ∀ m : hreal, ∀ n : hreal, ∀ p : hreal, (hreal_le (hreal_add m n) (hreal_add m p)) = (hreal_le n p)
-axiom thm_HREAL_LE_ADD_RCANCEL : ∀ m : hreal, ∀ n : hreal, ∀ p : hreal, (hreal_le (hreal_add m p) (hreal_add n p)) = (hreal_le m n)
-axiom thm_HREAL_ADD_RID : ∀ n : hreal, (hreal_add n (hreal_of_num (NUMERAL Nat.zero))) = n
-axiom thm_HREAL_ADD_RDISTRIB : ∀ m : hreal, ∀ n : hreal, ∀ p : hreal, (hreal_mul (hreal_add m n) p) = (hreal_add (hreal_mul m p) (hreal_mul n p))
-axiom thm_HREAL_MUL_LZERO : ∀ m : hreal, (hreal_mul (hreal_of_num (NUMERAL Nat.zero)) m) = (hreal_of_num (NUMERAL Nat.zero))
-axiom thm_HREAL_MUL_RZERO : ∀ m : hreal, (hreal_mul m (hreal_of_num (NUMERAL Nat.zero))) = (hreal_of_num (NUMERAL Nat.zero))
-axiom thm_HREAL_ADD_AC : ∀ (n : hreal) (m : hreal) (p : hreal), ((hreal_add m n) = (hreal_add n m)) ∧ (((hreal_add (hreal_add m n) p) = (hreal_add m (hreal_add n p))) ∧ ((hreal_add m (hreal_add n p)) = (hreal_add n (hreal_add m p))))
-axiom thm_HREAL_LE_ADD2 : ∀ a : hreal, ∀ b : hreal, ∀ c : hreal, ∀ d : hreal, ((hreal_le a b) ∧ (hreal_le c d)) -> hreal_le (hreal_add a c) (hreal_add b d)
-axiom thm_HREAL_LE_MUL_RCANCEL_IMP : ∀ a : hreal, ∀ b : hreal, ∀ c : hreal, (hreal_le a b) -> hreal_le (hreal_mul a c) (hreal_mul b c)
-axiom thm_treal_of_num : ∀ n : Nat, (treal_of_num n) = (@prod_mk hreal hreal _ _ (hreal_of_num n) (hreal_of_num (NUMERAL Nat.zero)))
-axiom thm_treal_neg : ∀ y : hreal, ∀ x : hreal, (treal_neg (@prod_mk hreal hreal _ _ x y)) = (@prod_mk hreal hreal _ _ y x)
-axiom thm_treal_add : ∀ x1 : hreal, ∀ x2 : hreal, ∀ y1 : hreal, ∀ y2 : hreal, (treal_add (@prod_mk hreal hreal _ _ x1 y1) (@prod_mk hreal hreal _ _ x2 y2)) = (@prod_mk hreal hreal _ _ (hreal_add x1 x2) (hreal_add y1 y2))
-axiom thm_treal_mul : ∀ x1 : hreal, ∀ y2 : hreal, ∀ y1 : hreal, ∀ x2 : hreal, (treal_mul (@prod_mk hreal hreal _ _ x1 y1) (@prod_mk hreal hreal _ _ x2 y2)) = (@prod_mk hreal hreal _ _ (hreal_add (hreal_mul x1 x2) (hreal_mul y1 y2)) (hreal_add (hreal_mul x1 y2) (hreal_mul y1 x2)))
-axiom thm_treal_le : ∀ x1 : hreal, ∀ y2 : hreal, ∀ x2 : hreal, ∀ y1 : hreal, (treal_le (@prod_mk hreal hreal _ _ x1 y1) (@prod_mk hreal hreal _ _ x2 y2)) = (hreal_le (hreal_add x1 y2) (hreal_add x2 y1))
-axiom thm_treal_inv : ∀ y : hreal, ∀ x : hreal, (treal_inv (@prod_mk hreal hreal _ _ x y)) = (@COND (prod hreal hreal) _ (x = y) (@prod_mk hreal hreal _ _ (hreal_of_num (NUMERAL Nat.zero)) (hreal_of_num (NUMERAL Nat.zero))) (@COND (prod hreal hreal) _ (hreal_le y x) (@prod_mk hreal hreal _ _ (hreal_inv (@Classical.epsilon hreal _ (fun d : hreal => x = (hreal_add y d)))) (hreal_of_num (NUMERAL Nat.zero))) (@prod_mk hreal hreal _ _ (hreal_of_num (NUMERAL Nat.zero)) (hreal_inv (@Classical.epsilon hreal _ (fun d : hreal => y = (hreal_add x d)))))))
-axiom thm_treal_eq : ∀ x1 : hreal, ∀ y2 : hreal, ∀ x2 : hreal, ∀ y1 : hreal, (treal_eq (@prod_mk hreal hreal _ _ x1 y1) (@prod_mk hreal hreal _ _ x2 y2)) = ((hreal_add x1 y2) = (hreal_add x2 y1))
-axiom thm_TREAL_EQ_REFL : ∀ x : prod hreal hreal, treal_eq x x
-axiom thm_TREAL_EQ_SYM : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, (treal_eq x y) = (treal_eq y x)
-axiom thm_TREAL_EQ_TRANS : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, ∀ z : prod hreal hreal, ((treal_eq x y) ∧ (treal_eq y z)) -> treal_eq x z
-axiom thm_TREAL_EQ_AP : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, (x = y) -> treal_eq x y
-axiom thm_TREAL_OF_NUM_EQ : ∀ m : Nat, ∀ n : Nat, (treal_eq (treal_of_num m) (treal_of_num n)) = (m = n)
-axiom thm_TREAL_OF_NUM_LE : ∀ m : Nat, ∀ n : Nat, (treal_le (treal_of_num m) (treal_of_num n)) = (Nat.le m n)
-axiom thm_TREAL_OF_NUM_ADD : ∀ m : Nat, ∀ n : Nat, treal_eq (treal_add (treal_of_num m) (treal_of_num n)) (treal_of_num (Nat.add m n))
-axiom thm_TREAL_OF_NUM_MUL : ∀ m : Nat, ∀ n : Nat, treal_eq (treal_mul (treal_of_num m) (treal_of_num n)) (treal_of_num (Nat.mul m n))
-axiom thm_TREAL_ADD_SYM_EQ : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, (treal_add x y) = (treal_add y x)
-axiom thm_TREAL_MUL_SYM_EQ : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, (treal_mul x y) = (treal_mul y x)
-axiom thm_TREAL_ADD_SYM : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, treal_eq (treal_add x y) (treal_add y x)
-axiom thm_TREAL_ADD_ASSOC : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, ∀ z : prod hreal hreal, treal_eq (treal_add x (treal_add y z)) (treal_add (treal_add x y) z)
-axiom thm_TREAL_ADD_LID : ∀ x : prod hreal hreal, treal_eq (treal_add (treal_of_num (NUMERAL Nat.zero)) x) x
-axiom thm_TREAL_ADD_LINV : ∀ x : prod hreal hreal, treal_eq (treal_add (treal_neg x) x) (treal_of_num (NUMERAL Nat.zero))
-axiom thm_TREAL_MUL_SYM : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, treal_eq (treal_mul x y) (treal_mul y x)
-axiom thm_TREAL_MUL_ASSOC : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, ∀ z : prod hreal hreal, treal_eq (treal_mul x (treal_mul y z)) (treal_mul (treal_mul x y) z)
-axiom thm_TREAL_MUL_LID : ∀ x : prod hreal hreal, treal_eq (treal_mul (treal_of_num (NUMERAL (BIT1 Nat.zero))) x) x
-axiom thm_TREAL_ADD_LDISTRIB : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, ∀ z : prod hreal hreal, treal_eq (treal_mul x (treal_add y z)) (treal_add (treal_mul x y) (treal_mul x z))
-axiom thm_TREAL_LE_REFL : ∀ x : prod hreal hreal, treal_le x x
-axiom thm_TREAL_LE_ANTISYM : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, ((treal_le x y) ∧ (treal_le y x)) = (treal_eq x y)
-axiom thm_TREAL_LE_TRANS : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, ∀ z : prod hreal hreal, ((treal_le x y) ∧ (treal_le y z)) -> treal_le x z
-axiom thm_TREAL_LE_TOTAL : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, (treal_le x y) ∨ (treal_le y x)
-axiom thm_TREAL_LE_LADD_IMP : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, ∀ z : prod hreal hreal, (treal_le y z) -> treal_le (treal_add x y) (treal_add x z)
-axiom thm_TREAL_LE_MUL : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, ((treal_le (treal_of_num (NUMERAL Nat.zero)) x) ∧ (treal_le (treal_of_num (NUMERAL Nat.zero)) y)) -> treal_le (treal_of_num (NUMERAL Nat.zero)) (treal_mul x y)
-axiom thm_TREAL_INV_0 : treal_eq (treal_inv (treal_of_num (NUMERAL Nat.zero))) (treal_of_num (NUMERAL Nat.zero))
-axiom thm_TREAL_MUL_LINV : ∀ x : prod hreal hreal, (¬ (treal_eq x (treal_of_num (NUMERAL Nat.zero)))) -> treal_eq (treal_mul (treal_inv x) x) (treal_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_TREAL_OF_NUM_WELLDEF : ∀ m : Nat, ∀ n : Nat, (m = n) -> treal_eq (treal_of_num m) (treal_of_num n)
-axiom thm_TREAL_NEG_WELLDEF : ∀ x1 : prod hreal hreal, ∀ x2 : prod hreal hreal, (treal_eq x1 x2) -> treal_eq (treal_neg x1) (treal_neg x2)
-axiom thm_TREAL_ADD_WELLDEFR : ∀ x1 : prod hreal hreal, ∀ x2 : prod hreal hreal, ∀ y : prod hreal hreal, (treal_eq x1 x2) -> treal_eq (treal_add x1 y) (treal_add x2 y)
-axiom thm_TREAL_ADD_WELLDEF : ∀ x1 : prod hreal hreal, ∀ x2 : prod hreal hreal, ∀ y1 : prod hreal hreal, ∀ y2 : prod hreal hreal, ((treal_eq x1 x2) ∧ (treal_eq y1 y2)) -> treal_eq (treal_add x1 y1) (treal_add x2 y2)
-axiom thm_TREAL_MUL_WELLDEFR : ∀ x1 : prod hreal hreal, ∀ x2 : prod hreal hreal, ∀ y : prod hreal hreal, (treal_eq x1 x2) -> treal_eq (treal_mul x1 y) (treal_mul x2 y)
-axiom thm_TREAL_MUL_WELLDEF : ∀ x1 : prod hreal hreal, ∀ x2 : prod hreal hreal, ∀ y1 : prod hreal hreal, ∀ y2 : prod hreal hreal, ((treal_eq x1 x2) ∧ (treal_eq y1 y2)) -> treal_eq (treal_mul x1 y1) (treal_mul x2 y2)
-axiom thm_TREAL_EQ_IMP_LE : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, (treal_eq x y) -> treal_le x y
-axiom thm_TREAL_LE_WELLDEF : ∀ x1 : prod hreal hreal, ∀ x2 : prod hreal hreal, ∀ y1 : prod hreal hreal, ∀ y2 : prod hreal hreal, ((treal_eq x1 x2) ∧ (treal_eq y1 y2)) -> (treal_le x1 y1) = (treal_le x2 y2)
-axiom thm_TREAL_INV_WELLDEF : ∀ x : prod hreal hreal, ∀ y : prod hreal hreal, (treal_eq x y) -> treal_eq (treal_inv x) (treal_inv y)
-axiom thm_REAL_ADD_SYM : ∀ x : Real, ∀ y : Real, (real_add x y) = (real_add y x)
-axiom thm_REAL_ADD_ASSOC : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_add x (real_add y z)) = (real_add (real_add x y) z)
-axiom thm_REAL_ADD_LID : ∀ x : Real, (real_add (real_of_num (NUMERAL Nat.zero)) x) = x
-axiom thm_REAL_ADD_LINV : ∀ x : Real, (real_add (real_neg x) x) = (real_of_num (NUMERAL Nat.zero))
-axiom thm_REAL_MUL_SYM : ∀ x : Real, ∀ y : Real, (real_mul x y) = (real_mul y x)
-axiom thm_REAL_MUL_ASSOC : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_mul x (real_mul y z)) = (real_mul (real_mul x y) z)
-axiom thm_REAL_MUL_LID : ∀ x : Real, (real_mul (real_of_num (NUMERAL (BIT1 Nat.zero))) x) = x
-axiom thm_REAL_ADD_LDISTRIB : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_mul x (real_add y z)) = (real_add (real_mul x y) (real_mul x z))
-axiom thm_REAL_LE_REFL : ∀ x : Real, real_le x x
-axiom thm_REAL_LE_ANTISYM : ∀ x : Real, ∀ y : Real, ((real_le x y) ∧ (real_le y x)) = (x = y)
-axiom thm_REAL_LE_TRANS : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_le x y) ∧ (real_le y z)) -> real_le x z
-axiom thm_REAL_LE_TOTAL : ∀ x : Real, ∀ y : Real, (real_le x y) ∨ (real_le y x)
-axiom thm_REAL_LE_LADD_IMP : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_le y z) -> real_le (real_add x y) (real_add x z)
-axiom thm_REAL_LE_MUL : ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le (real_of_num (NUMERAL Nat.zero)) y)) -> real_le (real_of_num (NUMERAL Nat.zero)) (real_mul x y)
-axiom thm_REAL_INV_0 : (real_inv (real_of_num (NUMERAL Nat.zero))) = (real_of_num (NUMERAL Nat.zero))
-axiom thm_REAL_MUL_LINV : ∀ x : Real, (¬ (x = (real_of_num (NUMERAL Nat.zero)))) -> (real_mul (real_inv x) x) = (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_OF_NUM_EQ : ∀ m : Nat, ∀ n : Nat, ((real_of_num m) = (real_of_num n)) = (m = n)
-axiom thm_REAL_OF_NUM_LE : ∀ m : Nat, ∀ n : Nat, (real_le (real_of_num m) (real_of_num n)) = (Nat.le m n)
-axiom thm_REAL_OF_NUM_ADD : ∀ m : Nat, ∀ n : Nat, (real_add (real_of_num m) (real_of_num n)) = (real_of_num (Nat.add m n))
-axiom thm_REAL_OF_NUM_MUL : ∀ m : Nat, ∀ n : Nat, (real_mul (real_of_num m) (real_of_num n)) = (real_of_num (Nat.mul m n))
-axiom thm_real_sub : ∀ x : Real, ∀ y : Real, (real_sub x y) = (real_add x (real_neg y))
-axiom thm_real_lt : ∀ y : Real, ∀ x : Real, (real_lt x y) = (¬ (real_le y x))
-axiom thm_real_ge : ∀ y : Real, ∀ x : Real, (real_ge x y) = (real_le y x)
-axiom thm_real_gt : ∀ y : Real, ∀ x : Real, (real_gt x y) = (real_lt y x)
-axiom thm_real_abs : ∀ x : Real, (real_abs x) = (@COND Real _ (real_le (real_of_num (NUMERAL Nat.zero)) x) x (real_neg x))
-axiom thm_real_pow : ∀ (x : Real), ((real_pow x (NUMERAL Nat.zero)) = (real_of_num (NUMERAL (BIT1 Nat.zero)))) ∧ (∀ n : Nat, (real_pow x (Nat.succ n)) = (real_mul x (real_pow x n)))
-axiom thm_real_div : ∀ x : Real, ∀ y : Real, (real_div x y) = (real_mul x (real_inv y))
-axiom thm_real_max : ∀ n : Real, ∀ m : Real, (real_max m n) = (@COND Real _ (real_le m n) n m)
-axiom thm_real_min : ∀ m : Real, ∀ n : Real, (real_min m n) = (@COND Real _ (real_le m n) m n)
-axiom thm_REAL_HREAL_LEMMA1 : ∃ r : hreal -> Real, (∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) x) = (∃ y : hreal, x = (r y))) ∧ (∀ y : hreal, ∀ z : hreal, (hreal_le y z) = (real_le (r y) (r z)))
-axiom thm_REAL_HREAL_LEMMA2 : ∃ h : Real -> hreal, ∃ r : hreal -> Real, (∀ x : hreal, (h (r x)) = x) ∧ ((∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) x) -> (r (h x)) = x) ∧ ((∀ x : hreal, real_le (real_of_num (NUMERAL Nat.zero)) (r x)) ∧ (∀ x : hreal, ∀ y : hreal, (hreal_le x y) = (real_le (r x) (r y)))))
-axiom thm_REAL_COMPLETE_SOMEPOS : ∀ P : Real -> Prop, ((∃ x : Real, (P x) ∧ (real_le (real_of_num (NUMERAL Nat.zero)) x)) ∧ (∃ M : Real, ∀ x : Real, (P x) -> real_le x M)) -> ∃ M : Real, (∀ x : Real, (P x) -> real_le x M) ∧ (∀ M' : Real, (∀ x : Real, (P x) -> real_le x M') -> real_le M M')
-axiom thm_REAL_COMPLETE : ∀ P : Real -> Prop, ((∃ x : Real, P x) ∧ (∃ M : Real, ∀ x : Real, (P x) -> real_le x M)) -> ∃ M : Real, (∀ x : Real, (P x) -> real_le x M) ∧ (∀ M' : Real, (∀ x : Real, (P x) -> real_le x M') -> real_le M M')
-axiom thm_REAL_ADD_AC : ∀ (n : Real) (m : Real) (p : Real), ((real_add m n) = (real_add n m)) ∧ (((real_add (real_add m n) p) = (real_add m (real_add n p))) ∧ ((real_add m (real_add n p)) = (real_add n (real_add m p))))
-axiom thm_REAL_ADD_RINV : ∀ x : Real, (real_add x (real_neg x)) = (real_of_num (NUMERAL Nat.zero))
-axiom thm_REAL_EQ_ADD_LCANCEL : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_add x y) = (real_add x z)) = (y = z)
-axiom thm_REAL_EQ_ADD_RCANCEL : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_add x z) = (real_add y z)) = (x = y)
-axiom thm_REAL_MUL_RZERO : ∀ x : Real, (real_mul x (real_of_num (NUMERAL Nat.zero))) = (real_of_num (NUMERAL Nat.zero))
-axiom thm_REAL_MUL_LZERO : ∀ x : Real, (real_mul (real_of_num (NUMERAL Nat.zero)) x) = (real_of_num (NUMERAL Nat.zero))
-axiom thm_REAL_NEG_NEG : ∀ x : Real, (real_neg (real_neg x)) = x
-axiom thm_REAL_MUL_RNEG : ∀ x : Real, ∀ y : Real, (real_mul x (real_neg y)) = (real_neg (real_mul x y))
-axiom thm_REAL_MUL_LNEG : ∀ x : Real, ∀ y : Real, (real_mul (real_neg x) y) = (real_neg (real_mul x y))
-axiom thm_REAL_NEG_ADD : ∀ x : Real, ∀ y : Real, (real_neg (real_add x y)) = (real_add (real_neg x) (real_neg y))
-axiom thm_REAL_ADD_RID : ∀ x : Real, (real_add x (real_of_num (NUMERAL Nat.zero))) = x
-axiom thm_REAL_NEG_0 : (real_neg (real_of_num (NUMERAL Nat.zero))) = (real_of_num (NUMERAL Nat.zero))
-axiom thm_REAL_LE_LNEG : ∀ x : Real, ∀ y : Real, (real_le (real_neg x) y) = (real_le (real_of_num (NUMERAL Nat.zero)) (real_add x y))
-axiom thm_REAL_LE_NEG2 : ∀ x : Real, ∀ y : Real, (real_le (real_neg x) (real_neg y)) = (real_le y x)
-axiom thm_REAL_LE_RNEG : ∀ x : Real, ∀ y : Real, (real_le x (real_neg y)) = (real_le (real_add x y) (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_OF_NUM_POW : ∀ x : Nat, ∀ n : Nat, (real_pow (real_of_num x) n) = (real_of_num (Nat.pow x n))
-axiom thm_REAL_POW_NEG : ∀ x : Real, ∀ n : Nat, (real_pow (real_neg x) n) = (@COND Real _ (EVEN n) (real_pow x n) (real_neg (real_pow x n)))
-axiom thm_REAL_ABS_NUM : ∀ n : Nat, (real_abs (real_of_num n)) = (real_of_num n)
-axiom thm_REAL_ABS_NEG : ∀ x : Real, (real_abs (real_neg x)) = (real_abs x)
-axiom thm_REAL_LTE_TOTAL : ∀ x : Real, ∀ y : Real, (real_lt x y) ∨ (real_le y x)
-axiom thm_REAL_LET_TOTAL : ∀ x : Real, ∀ y : Real, (real_le x y) ∨ (real_lt y x)
-axiom thm_REAL_LT_IMP_LE : ∀ x : Real, ∀ y : Real, (real_lt x y) -> real_le x y
-axiom thm_REAL_LTE_TRANS : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_lt x y) ∧ (real_le y z)) -> real_lt x z
-axiom thm_REAL_LET_TRANS : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_le x y) ∧ (real_lt y z)) -> real_lt x z
-axiom thm_REAL_LT_TRANS : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_lt x y) ∧ (real_lt y z)) -> real_lt x z
-axiom thm_REAL_LE_ADD : ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le (real_of_num (NUMERAL Nat.zero)) y)) -> real_le (real_of_num (NUMERAL Nat.zero)) (real_add x y)
-axiom thm_REAL_LTE_ANTISYM : ∀ x : Real, ∀ y : Real, ¬ ((real_lt x y) ∧ (real_le y x))
-axiom thm_REAL_SUB_LE : ∀ x : Real, ∀ y : Real, (real_le (real_of_num (NUMERAL Nat.zero)) (real_sub x y)) = (real_le y x)
-axiom thm_REAL_NEG_SUB : ∀ x : Real, ∀ y : Real, (real_neg (real_sub x y)) = (real_sub y x)
-axiom thm_REAL_LE_LT : ∀ x : Real, ∀ y : Real, (real_le x y) = ((real_lt x y) ∨ (x = y))
-axiom thm_REAL_SUB_LT : ∀ x : Real, ∀ y : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) (real_sub x y)) = (real_lt y x)
-axiom thm_REAL_NOT_LT : ∀ x : Real, ∀ y : Real, (¬ (real_lt x y)) = (real_le y x)
-axiom thm_REAL_SUB_0 : ∀ x : Real, ∀ y : Real, ((real_sub x y) = (real_of_num (NUMERAL Nat.zero))) = (x = y)
-axiom thm_REAL_LT_LE : ∀ x : Real, ∀ y : Real, (real_lt x y) = ((real_le x y) ∧ (¬ (x = y)))
-axiom thm_REAL_LT_REFL : ∀ x : Real, ¬ (real_lt x x)
-axiom thm_REAL_LTE_ADD : ∀ x : Real, ∀ y : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le (real_of_num (NUMERAL Nat.zero)) y)) -> real_lt (real_of_num (NUMERAL Nat.zero)) (real_add x y)
-axiom thm_REAL_LET_ADD : ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt (real_of_num (NUMERAL Nat.zero)) y)) -> real_lt (real_of_num (NUMERAL Nat.zero)) (real_add x y)
-axiom thm_REAL_LT_ADD : ∀ x : Real, ∀ y : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt (real_of_num (NUMERAL Nat.zero)) y)) -> real_lt (real_of_num (NUMERAL Nat.zero)) (real_add x y)
-axiom thm_REAL_ENTIRE : ∀ x : Real, ∀ y : Real, ((real_mul x y) = (real_of_num (NUMERAL Nat.zero))) = ((x = (real_of_num (NUMERAL Nat.zero))) ∨ (y = (real_of_num (NUMERAL Nat.zero))))
-axiom thm_REAL_LE_NEGTOTAL : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) x) ∨ (real_le (real_of_num (NUMERAL Nat.zero)) (real_neg x))
-axiom thm_REAL_LE_SQUARE : ∀ x : Real, real_le (real_of_num (NUMERAL Nat.zero)) (real_mul x x)
-axiom thm_REAL_MUL_RID : ∀ x : Real, (real_mul x (real_of_num (NUMERAL (BIT1 Nat.zero)))) = x
-axiom thm_REAL_POW_2 : ∀ x : Real, (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (real_mul x x)
-axiom thm_REAL_POLY_CLAUSES : (∀ x : Real, ∀ y : Real, ∀ z : Real, (real_add x (real_add y z)) = (real_add (real_add x y) z)) ∧ ((∀ x : Real, ∀ y : Real, (real_add x y) = (real_add y x)) ∧ ((∀ x : Real, (real_add (real_of_num (NUMERAL Nat.zero)) x) = x) ∧ ((∀ x : Real, ∀ y : Real, ∀ z : Real, (real_mul x (real_mul y z)) = (real_mul (real_mul x y) z)) ∧ ((∀ x : Real, ∀ y : Real, (real_mul x y) = (real_mul y x)) ∧ ((∀ x : Real, (real_mul (real_of_num (NUMERAL (BIT1 Nat.zero))) x) = x) ∧ ((∀ x : Real, (real_mul (real_of_num (NUMERAL Nat.zero)) x) = (real_of_num (NUMERAL Nat.zero))) ∧ ((∀ x : Real, ∀ y : Real, ∀ z : Real, (real_mul x (real_add y z)) = (real_add (real_mul x y) (real_mul x z))) ∧ ((∀ x : Real, (real_pow x (NUMERAL Nat.zero)) = (real_of_num (NUMERAL (BIT1 Nat.zero)))) ∧ (∀ x : Real, ∀ n : Nat, (real_pow x (Nat.succ n)) = (real_mul x (real_pow x n)))))))))))
-axiom thm_REAL_POLY_NEG_CLAUSES : (∀ x : Real, (real_neg x) = (real_mul (real_neg (real_of_num (NUMERAL (BIT1 Nat.zero)))) x)) ∧ (∀ x : Real, ∀ y : Real, (real_sub x y) = (real_add x (real_mul (real_neg (real_of_num (NUMERAL (BIT1 Nat.zero)))) y)))
-axiom thm_REAL_POS : ∀ n : Nat, real_le (real_of_num (NUMERAL Nat.zero)) (real_of_num n)
-axiom thm_REAL_LT_NZ : ∀ n : Nat, (¬ ((real_of_num n) = (real_of_num (NUMERAL Nat.zero)))) = (real_lt (real_of_num (NUMERAL Nat.zero)) (real_of_num n))
-axiom thm_REAL_POS_LT : ∀ n : Nat, real_lt (real_of_num (NUMERAL Nat.zero)) (real_of_num (Nat.succ n))
-axiom thm_REAL_OF_NUM_LT : ∀ m : Nat, ∀ n : Nat, (real_lt (real_of_num m) (real_of_num n)) = (Nat.lt m n)
-axiom thm_REAL_OF_NUM_GE : ∀ m : Nat, ∀ n : Nat, (real_ge (real_of_num m) (real_of_num n)) = (GE.ge m n)
-axiom thm_REAL_OF_NUM_GT : ∀ m : Nat, ∀ n : Nat, (real_gt (real_of_num m) (real_of_num n)) = (GT.gt m n)
-axiom thm_REAL_OF_NUM_MAX : ∀ m : Nat, ∀ n : Nat, (real_max (real_of_num m) (real_of_num n)) = (real_of_num (Nat.max m n))
-axiom thm_REAL_OF_NUM_MIN : ∀ m : Nat, ∀ n : Nat, (real_min (real_of_num m) (real_of_num n)) = (real_of_num (Nat.min m n))
-axiom thm_REAL_OF_NUM_SUC : ∀ n : Nat, (real_add (real_of_num n) (real_of_num (NUMERAL (BIT1 Nat.zero)))) = (real_of_num (Nat.succ n))
-axiom thm_REAL_OF_NUM_SUB : ∀ m : Nat, ∀ n : Nat, (Nat.le m n) -> (real_sub (real_of_num n) (real_of_num m)) = (real_of_num (Nat.sub n m))
-axiom thm_REAL_OF_NUM_SUB_CASES : ∀ m : Nat, ∀ n : Nat, (real_sub (real_of_num m) (real_of_num n)) = (@COND Real _ (Nat.le n m) (real_of_num (Nat.sub m n)) (real_neg (real_of_num (Nat.sub n m))))
-axiom thm_REAL_OF_NUM_CLAUSES : (∀ m : Nat, ∀ n : Nat, ((real_of_num m) = (real_of_num n)) = (m = n)) ∧ ((∀ m : Nat, ∀ n : Nat, (real_ge (real_of_num m) (real_of_num n)) = (GE.ge m n)) ∧ ((∀ m : Nat, ∀ n : Nat, (real_gt (real_of_num m) (real_of_num n)) = (GT.gt m n)) ∧ ((∀ m : Nat, ∀ n : Nat, (real_le (real_of_num m) (real_of_num n)) = (Nat.le m n)) ∧ ((∀ m : Nat, ∀ n : Nat, (real_lt (real_of_num m) (real_of_num n)) = (Nat.lt m n)) ∧ ((∀ m : Nat, ∀ n : Nat, (real_max (real_of_num m) (real_of_num n)) = (real_of_num (Nat.max m n))) ∧ ((∀ m : Nat, ∀ n : Nat, (real_min (real_of_num m) (real_of_num n)) = (real_of_num (Nat.min m n))) ∧ ((∀ m : Nat, ∀ n : Nat, (real_add (real_of_num m) (real_of_num n)) = (real_of_num (Nat.add m n))) ∧ ((∀ m : Nat, ∀ n : Nat, (real_mul (real_of_num m) (real_of_num n)) = (real_of_num (Nat.mul m n))) ∧ (∀ x : Nat, ∀ n : Nat, (real_pow (real_of_num x) n) = (real_of_num (Nat.pow x n)))))))))))
-axiom thm_REAL_MUL_AC : ∀ (n : Real) (m : Real) (p : Real), ((real_mul m n) = (real_mul n m)) ∧ (((real_mul (real_mul m n) p) = (real_mul m (real_mul n p))) ∧ ((real_mul m (real_mul n p)) = (real_mul n (real_mul m p))))
-axiom thm_REAL_ADD_RDISTRIB : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_mul (real_add x y) z) = (real_add (real_mul x z) (real_mul y z))
-axiom thm_REAL_LT_LADD_IMP : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt y z) -> real_lt (real_add x y) (real_add x z)
-axiom thm_REAL_LT_MUL : ∀ x : Real, ∀ y : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt (real_of_num (NUMERAL Nat.zero)) y)) -> real_lt (real_of_num (NUMERAL Nat.zero)) (real_mul x y)
-axiom thm_REAL_EQ_ADD_LCANCEL_0 : ∀ x : Real, ∀ y : Real, ((real_add x y) = x) = (y = (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_EQ_ADD_RCANCEL_0 : ∀ x : Real, ∀ y : Real, ((real_add x y) = y) = (x = (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_LNEG_UNIQ : ∀ x : Real, ∀ y : Real, ((real_add x y) = (real_of_num (NUMERAL Nat.zero))) = (x = (real_neg y))
-axiom thm_REAL_RNEG_UNIQ : ∀ x : Real, ∀ y : Real, ((real_add x y) = (real_of_num (NUMERAL Nat.zero))) = (y = (real_neg x))
-axiom thm_REAL_NEG_LMUL : ∀ x : Real, ∀ y : Real, (real_neg (real_mul x y)) = (real_mul (real_neg x) y)
-axiom thm_REAL_NEG_RMUL : ∀ x : Real, ∀ y : Real, (real_neg (real_mul x y)) = (real_mul x (real_neg y))
-axiom thm_REAL_NEG_MUL2 : ∀ x : Real, ∀ y : Real, (real_mul (real_neg x) (real_neg y)) = (real_mul x y)
-axiom thm_REAL_LT_LADD : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_add x y) (real_add x z)) = (real_lt y z)
-axiom thm_REAL_LT_RADD : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_add x z) (real_add y z)) = (real_lt x y)
-axiom thm_REAL_LT_ANTISYM : ∀ x : Real, ∀ y : Real, ¬ ((real_lt x y) ∧ (real_lt y x))
-axiom thm_REAL_LT_GT : ∀ x : Real, ∀ y : Real, (real_lt x y) -> ¬ (real_lt y x)
-axiom thm_REAL_NOT_EQ : ∀ x : Real, ∀ y : Real, (¬ (x = y)) = ((real_lt x y) ∨ (real_lt y x))
-axiom thm_REAL_NOT_LE : ∀ x : Real, ∀ y : Real, (¬ (real_le x y)) = (real_lt y x)
-axiom thm_REAL_LET_ANTISYM : ∀ x : Real, ∀ y : Real, ¬ ((real_le x y) ∧ (real_lt y x))
-axiom thm_REAL_NEG_LT0 : ∀ x : Real, (real_lt (real_neg x) (real_of_num (NUMERAL Nat.zero))) = (real_lt (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_REAL_NEG_GT0 : ∀ x : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) (real_neg x)) = (real_lt x (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_NEG_LE0 : ∀ x : Real, (real_le (real_neg x) (real_of_num (NUMERAL Nat.zero))) = (real_le (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_REAL_NEG_GE0 : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) (real_neg x)) = (real_le x (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_LT_TOTAL : ∀ x : Real, ∀ y : Real, (x = y) ∨ ((real_lt x y) ∨ (real_lt y x))
-axiom thm_REAL_LT_NEGTOTAL : ∀ x : Real, (x = (real_of_num (NUMERAL Nat.zero))) ∨ ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∨ (real_lt (real_of_num (NUMERAL Nat.zero)) (real_neg x)))
-axiom thm_REAL_LE_01 : real_le (real_of_num (NUMERAL Nat.zero)) (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_LT_01 : real_lt (real_of_num (NUMERAL Nat.zero)) (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_LE_LADD : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_le (real_add x y) (real_add x z)) = (real_le y z)
-axiom thm_REAL_LE_RADD : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_le (real_add x z) (real_add y z)) = (real_le x y)
-axiom thm_REAL_LT_ADD2 : ∀ w : Real, ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_lt w x) ∧ (real_lt y z)) -> real_lt (real_add w y) (real_add x z)
-axiom thm_REAL_LE_ADD2 : ∀ w : Real, ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_le w x) ∧ (real_le y z)) -> real_le (real_add w y) (real_add x z)
-axiom thm_REAL_LT_LNEG : ∀ x : Real, ∀ y : Real, (real_lt (real_neg x) y) = (real_lt (real_of_num (NUMERAL Nat.zero)) (real_add x y))
-axiom thm_REAL_LT_RNEG : ∀ x : Real, ∀ y : Real, (real_lt x (real_neg y)) = (real_lt (real_add x y) (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_LT_ADDNEG : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt y (real_add x (real_neg z))) = (real_lt (real_add y z) x)
-axiom thm_REAL_LT_ADDNEG2 : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_add x (real_neg y)) z) = (real_lt x (real_add z y))
-axiom thm_REAL_LT_ADD1 : ∀ x : Real, ∀ y : Real, (real_le x y) -> real_lt x (real_add y (real_of_num (NUMERAL (BIT1 Nat.zero))))
-axiom thm_REAL_SUB_ADD : ∀ x : Real, ∀ y : Real, (real_add (real_sub x y) y) = x
-axiom thm_REAL_SUB_ADD2 : ∀ x : Real, ∀ y : Real, (real_add y (real_sub x y)) = x
-axiom thm_REAL_SUB_REFL : ∀ x : Real, (real_sub x x) = (real_of_num (NUMERAL Nat.zero))
-axiom thm_REAL_LE_DOUBLE : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) (real_add x x)) = (real_le (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_REAL_LE_NEGL : ∀ x : Real, (real_le (real_neg x) x) = (real_le (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_REAL_LE_NEGR : ∀ x : Real, (real_le x (real_neg x)) = (real_le x (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_NEG_EQ_0 : ∀ x : Real, ((real_neg x) = (real_of_num (NUMERAL Nat.zero))) = (x = (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_ADD_SUB : ∀ x : Real, ∀ y : Real, (real_sub (real_add x y) x) = y
-axiom thm_REAL_NEG_EQ : ∀ x : Real, ∀ y : Real, ((real_neg x) = y) = (x = (real_neg y))
-axiom thm_REAL_NEG_MINUS1 : ∀ x : Real, (real_neg x) = (real_mul (real_neg (real_of_num (NUMERAL (BIT1 Nat.zero)))) x)
-axiom thm_REAL_LT_IMP_NE : ∀ x : Real, ∀ y : Real, (real_lt x y) -> ¬ (x = y)
-axiom thm_REAL_LE_ADDR : ∀ x : Real, ∀ y : Real, (real_le x (real_add x y)) = (real_le (real_of_num (NUMERAL Nat.zero)) y)
-axiom thm_REAL_LE_ADDL : ∀ x : Real, ∀ y : Real, (real_le y (real_add x y)) = (real_le (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_REAL_LT_ADDR : ∀ x : Real, ∀ y : Real, (real_lt x (real_add x y)) = (real_lt (real_of_num (NUMERAL Nat.zero)) y)
-axiom thm_REAL_LT_ADDL : ∀ x : Real, ∀ y : Real, (real_lt y (real_add x y)) = (real_lt (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_REAL_SUB_SUB : ∀ x : Real, ∀ y : Real, (real_sub (real_sub x y) x) = (real_neg y)
-axiom thm_REAL_LT_ADD_SUB : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_add x y) z) = (real_lt x (real_sub z y))
-axiom thm_REAL_LT_SUB_RADD : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_sub x y) z) = (real_lt x (real_add z y))
-axiom thm_REAL_LT_SUB_LADD : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt x (real_sub y z)) = (real_lt (real_add x z) y)
-axiom thm_REAL_LE_SUB_LADD : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_le x (real_sub y z)) = (real_le (real_add x z) y)
-axiom thm_REAL_LE_SUB_RADD : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_le (real_sub x y) z) = (real_le x (real_add z y))
-axiom thm_REAL_ADD2_SUB2 : ∀ a : Real, ∀ b : Real, ∀ c : Real, ∀ d : Real, (real_sub (real_add a b) (real_add c d)) = (real_add (real_sub a c) (real_sub b d))
-axiom thm_REAL_SUB_LZERO : ∀ x : Real, (real_sub (real_of_num (NUMERAL Nat.zero)) x) = (real_neg x)
-axiom thm_REAL_SUB_RZERO : ∀ x : Real, (real_sub x (real_of_num (NUMERAL Nat.zero))) = x
-axiom thm_REAL_LET_ADD2 : ∀ w : Real, ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_le w x) ∧ (real_lt y z)) -> real_lt (real_add w y) (real_add x z)
-axiom thm_REAL_LTE_ADD2 : ∀ w : Real, ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_lt w x) ∧ (real_le y z)) -> real_lt (real_add w y) (real_add x z)
-axiom thm_REAL_SUB_LNEG : ∀ x : Real, ∀ y : Real, (real_sub (real_neg x) y) = (real_neg (real_add x y))
-axiom thm_REAL_SUB_RNEG : ∀ x : Real, ∀ y : Real, (real_sub x (real_neg y)) = (real_add x y)
-axiom thm_REAL_SUB_NEG2 : ∀ x : Real, ∀ y : Real, (real_sub (real_neg x) (real_neg y)) = (real_sub y x)
-axiom thm_REAL_SUB_TRIANGLE : ∀ a : Real, ∀ b : Real, ∀ c : Real, (real_add (real_sub a b) (real_sub b c)) = (real_sub a c)
-axiom thm_REAL_EQ_SUB_LADD : ∀ x : Real, ∀ y : Real, ∀ z : Real, (x = (real_sub y z)) = ((real_add x z) = y)
-axiom thm_REAL_EQ_SUB_RADD : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_sub x y) = z) = (x = (real_add z y))
-axiom thm_REAL_SUB_SUB2 : ∀ x : Real, ∀ y : Real, (real_sub x (real_sub x y)) = y
-axiom thm_REAL_ADD_SUB2 : ∀ x : Real, ∀ y : Real, (real_sub x (real_add x y)) = (real_neg y)
-axiom thm_REAL_EQ_IMP_LE : ∀ x : Real, ∀ y : Real, (x = y) -> real_le x y
-axiom thm_REAL_LT_IMP_NZ : ∀ x : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) x) -> ¬ (x = (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_DIFFSQ : ∀ x : Real, ∀ y : Real, (real_mul (real_add x y) (real_sub x y)) = (real_sub (real_mul x x) (real_mul y y))
-axiom thm_REAL_EQ_NEG2 : ∀ x : Real, ∀ y : Real, ((real_neg x) = (real_neg y)) = (x = y)
-axiom thm_REAL_LT_NEG2 : ∀ x : Real, ∀ y : Real, (real_lt (real_neg x) (real_neg y)) = (real_lt y x)
-axiom thm_REAL_SUB_LDISTRIB : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_mul x (real_sub y z)) = (real_sub (real_mul x y) (real_mul x z))
-axiom thm_REAL_SUB_RDISTRIB : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_mul (real_sub x y) z) = (real_sub (real_mul x z) (real_mul y z))
-axiom thm_REAL_ABS_ZERO : ∀ x : Real, ((real_abs x) = (real_of_num (NUMERAL Nat.zero))) = (x = (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_ABS_0 : (real_abs (real_of_num (NUMERAL Nat.zero))) = (real_of_num (NUMERAL Nat.zero))
-axiom thm_REAL_ABS_1 : (real_abs (real_of_num (NUMERAL (BIT1 Nat.zero)))) = (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_ABS_TRIANGLE : ∀ x : Real, ∀ y : Real, real_le (real_abs (real_add x y)) (real_add (real_abs x) (real_abs y))
-axiom thm_REAL_ABS_TRIANGLE_LE : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_le (real_add (real_abs x) (real_abs (real_sub y x))) z) -> real_le (real_abs y) z
-axiom thm_REAL_ABS_TRIANGLE_LT : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_add (real_abs x) (real_abs (real_sub y x))) z) -> real_lt (real_abs y) z
-axiom thm_REAL_ABS_POS : ∀ x : Real, real_le (real_of_num (NUMERAL Nat.zero)) (real_abs x)
-axiom thm_REAL_ABS_SUB : ∀ x : Real, ∀ y : Real, (real_abs (real_sub x y)) = (real_abs (real_sub y x))
-axiom thm_REAL_ABS_NZ : ∀ x : Real, (¬ (x = (real_of_num (NUMERAL Nat.zero)))) = (real_lt (real_of_num (NUMERAL Nat.zero)) (real_abs x))
-axiom thm_REAL_ABS_ABS : ∀ x : Real, (real_abs (real_abs x)) = (real_abs x)
-axiom thm_REAL_ABS_LE : ∀ x : Real, real_le x (real_abs x)
-axiom thm_REAL_ABS_REFL : ∀ x : Real, ((real_abs x) = x) = (real_le (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_REAL_ABS_BETWEEN : ∀ x : Real, ∀ y : Real, ∀ d : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) d) ∧ ((real_lt (real_sub x d) y) ∧ (real_lt y (real_add x d)))) = (real_lt (real_abs (real_sub y x)) d)
-axiom thm_REAL_ABS_BOUND : ∀ x : Real, ∀ y : Real, ∀ d : Real, (real_lt (real_abs (real_sub x y)) d) -> real_lt y (real_add x d)
-axiom thm_REAL_ABS_STILLNZ : ∀ x : Real, ∀ y : Real, (real_lt (real_abs (real_sub x y)) (real_abs y)) -> ¬ (x = (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_ABS_CASES : ∀ x : Real, (x = (real_of_num (NUMERAL Nat.zero))) ∨ (real_lt (real_of_num (NUMERAL Nat.zero)) (real_abs x))
-axiom thm_REAL_ABS_BETWEEN1 : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_lt x z) ∧ (real_lt (real_abs (real_sub y x)) (real_sub z x))) -> real_lt y z
-axiom thm_REAL_ABS_SIGN : ∀ x : Real, ∀ y : Real, (real_lt (real_abs (real_sub x y)) y) -> real_lt (real_of_num (NUMERAL Nat.zero)) x
-axiom thm_REAL_ABS_SIGN2 : ∀ x : Real, ∀ y : Real, (real_lt (real_abs (real_sub x y)) (real_neg y)) -> real_lt x (real_of_num (NUMERAL Nat.zero))
-axiom thm_REAL_ABS_CIRCLE : ∀ x : Real, ∀ y : Real, ∀ h : Real, (real_lt (real_abs h) (real_sub (real_abs y) (real_abs x))) -> real_lt (real_abs (real_add x h)) (real_abs y)
-axiom thm_REAL_SUB_ABS : ∀ x : Real, ∀ y : Real, real_le (real_sub (real_abs x) (real_abs y)) (real_abs (real_sub x y))
-axiom thm_REAL_ABS_SUB_ABS : ∀ x : Real, ∀ y : Real, real_le (real_abs (real_sub (real_abs x) (real_abs y))) (real_abs (real_sub x y))
-axiom thm_REAL_ABS_BETWEEN2 : ∀ x0 : Real, ∀ x : Real, ∀ y0 : Real, ∀ y : Real, ((real_lt x0 y0) ∧ ((real_lt (real_mul (real_of_num (NUMERAL (BIT0 (BIT1 Nat.zero)))) (real_abs (real_sub x x0))) (real_sub y0 x0)) ∧ (real_lt (real_mul (real_of_num (NUMERAL (BIT0 (BIT1 Nat.zero)))) (real_abs (real_sub y y0))) (real_sub y0 x0)))) -> real_lt x y
-axiom thm_REAL_ABS_BOUNDS : ∀ x : Real, ∀ k : Real, (real_le (real_abs x) k) = ((real_le (real_neg k) x) ∧ (real_le x k))
-axiom thm_REAL_BOUNDS_LE : ∀ x : Real, ∀ k : Real, ((real_le (real_neg k) x) ∧ (real_le x k)) = (real_le (real_abs x) k)
-axiom thm_REAL_BOUNDS_LT : ∀ x : Real, ∀ k : Real, ((real_lt (real_neg k) x) ∧ (real_lt x k)) = (real_lt (real_abs x) k)
-axiom thm_REAL_MIN_MAX : ∀ x : Real, ∀ y : Real, (real_min x y) = (real_neg (real_max (real_neg x) (real_neg y)))
-axiom thm_REAL_MAX_MIN : ∀ x : Real, ∀ y : Real, (real_max x y) = (real_neg (real_min (real_neg x) (real_neg y)))
-axiom thm_REAL_MAX_MAX : ∀ x : Real, ∀ y : Real, (real_le x (real_max x y)) ∧ (real_le y (real_max x y))
-axiom thm_REAL_MIN_MIN : ∀ x : Real, ∀ y : Real, (real_le (real_min x y) x) ∧ (real_le (real_min x y) y)
-axiom thm_REAL_MAX_SYM : ∀ x : Real, ∀ y : Real, (real_max x y) = (real_max y x)
-axiom thm_REAL_MIN_SYM : ∀ x : Real, ∀ y : Real, (real_min x y) = (real_min y x)
-axiom thm_REAL_LE_MAX : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_le z (real_max x y)) = ((real_le z x) ∨ (real_le z y))
-axiom thm_REAL_LE_MIN : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_le z (real_min x y)) = ((real_le z x) ∧ (real_le z y))
-axiom thm_REAL_LT_MAX : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt z (real_max x y)) = ((real_lt z x) ∨ (real_lt z y))
-axiom thm_REAL_LT_MIN : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt z (real_min x y)) = ((real_lt z x) ∧ (real_lt z y))
-axiom thm_REAL_MAX_LE : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_le (real_max x y) z) = ((real_le x z) ∧ (real_le y z))
-axiom thm_REAL_MIN_LE : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_le (real_min x y) z) = ((real_le x z) ∨ (real_le y z))
-axiom thm_REAL_MAX_LT : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_max x y) z) = ((real_lt x z) ∧ (real_lt y z))
-axiom thm_REAL_MIN_LT : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_min x y) z) = ((real_lt x z) ∨ (real_lt y z))
-axiom thm_REAL_MAX_ASSOC : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_max x (real_max y z)) = (real_max (real_max x y) z)
-axiom thm_REAL_MIN_ASSOC : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_min x (real_min y z)) = (real_min (real_min x y) z)
-axiom thm_REAL_MAX_ACI : ∀ (z : Real) (x : Real) (y : Real), ((real_max x y) = (real_max y x)) ∧ (((real_max (real_max x y) z) = (real_max x (real_max y z))) ∧ (((real_max x (real_max y z)) = (real_max y (real_max x z))) ∧ (((real_max x x) = x) ∧ ((real_max x (real_max x y)) = (real_max x y)))))
-axiom thm_REAL_MIN_ACI : ∀ (z : Real) (x : Real) (y : Real), ((real_min x y) = (real_min y x)) ∧ (((real_min (real_min x y) z) = (real_min x (real_min y z))) ∧ (((real_min x (real_min y z)) = (real_min y (real_min x z))) ∧ (((real_min x x) = x) ∧ ((real_min x (real_min x y)) = (real_min x y)))))
-axiom thm_REAL_ABS_MUL : ∀ x : Real, ∀ y : Real, (real_abs (real_mul x y)) = (real_mul (real_abs x) (real_abs y))
-axiom thm_REAL_POW_LE : ∀ x : Real, ∀ n : Nat, (real_le (real_of_num (NUMERAL Nat.zero)) x) -> real_le (real_of_num (NUMERAL Nat.zero)) (real_pow x n)
-axiom thm_REAL_POW_LT : ∀ x : Real, ∀ n : Nat, (real_lt (real_of_num (NUMERAL Nat.zero)) x) -> real_lt (real_of_num (NUMERAL Nat.zero)) (real_pow x n)
-axiom thm_REAL_ABS_POW : ∀ x : Real, ∀ n : Nat, (real_abs (real_pow x n)) = (real_pow (real_abs x) n)
-axiom thm_REAL_LE_LMUL : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le y z)) -> real_le (real_mul x y) (real_mul x z)
-axiom thm_REAL_LE_RMUL : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_le x y) ∧ (real_le (real_of_num (NUMERAL Nat.zero)) z)) -> real_le (real_mul x z) (real_mul y z)
-axiom thm_REAL_LT_LMUL : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt y z)) -> real_lt (real_mul x y) (real_mul x z)
-axiom thm_REAL_LT_RMUL : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_lt x y) ∧ (real_lt (real_of_num (NUMERAL Nat.zero)) z)) -> real_lt (real_mul x z) (real_mul y z)
-axiom thm_REAL_EQ_MUL_LCANCEL : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_mul x y) = (real_mul x z)) = ((x = (real_of_num (NUMERAL Nat.zero))) ∨ (y = z))
-axiom thm_REAL_EQ_MUL_RCANCEL : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_mul x z) = (real_mul y z)) = ((x = y) ∨ (z = (real_of_num (NUMERAL Nat.zero))))
-axiom thm_REAL_MUL_LINV_UNIQ : ∀ x : Real, ∀ y : Real, ((real_mul x y) = (real_of_num (NUMERAL (BIT1 Nat.zero)))) -> (real_inv y) = x
-axiom thm_REAL_MUL_RINV_UNIQ : ∀ x : Real, ∀ y : Real, ((real_mul x y) = (real_of_num (NUMERAL (BIT1 Nat.zero)))) -> (real_inv x) = y
-axiom thm_REAL_INV_INV : ∀ x : Real, (real_inv (real_inv x)) = x
-axiom thm_REAL_EQ_INV2 : ∀ x : Real, ∀ y : Real, ((real_inv x) = (real_inv y)) = (x = y)
-axiom thm_REAL_INV_EQ_0 : ∀ x : Real, ((real_inv x) = (real_of_num (NUMERAL Nat.zero))) = (x = (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_LT_INV : ∀ x : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) x) -> real_lt (real_of_num (NUMERAL Nat.zero)) (real_inv x)
-axiom thm_REAL_LT_INV_EQ : ∀ x : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) (real_inv x)) = (real_lt (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_REAL_INV_NEG : ∀ x : Real, (real_inv (real_neg x)) = (real_neg (real_inv x))
-axiom thm_REAL_LE_INV_EQ : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) (real_inv x)) = (real_le (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_REAL_LE_INV : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) x) -> real_le (real_of_num (NUMERAL Nat.zero)) (real_inv x)
-axiom thm_REAL_MUL_RINV : ∀ x : Real, (¬ (x = (real_of_num (NUMERAL Nat.zero)))) -> (real_mul x (real_inv x)) = (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_INV_1 : (real_inv (real_of_num (NUMERAL (BIT1 Nat.zero)))) = (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_INV_EQ_1 : ∀ x : Real, ((real_inv x) = (real_of_num (NUMERAL (BIT1 Nat.zero)))) = (x = (real_of_num (NUMERAL (BIT1 Nat.zero))))
-axiom thm_REAL_DIV_1 : ∀ x : Real, (real_div x (real_of_num (NUMERAL (BIT1 Nat.zero)))) = x
-axiom thm_REAL_DIV_REFL : ∀ x : Real, (¬ (x = (real_of_num (NUMERAL Nat.zero)))) -> (real_div x x) = (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_DIV_RMUL : ∀ x : Real, ∀ y : Real, (¬ (y = (real_of_num (NUMERAL Nat.zero)))) -> (real_mul (real_div x y) y) = x
-axiom thm_REAL_DIV_LMUL : ∀ x : Real, ∀ y : Real, (¬ (y = (real_of_num (NUMERAL Nat.zero)))) -> (real_mul y (real_div x y)) = x
-axiom thm_REAL_DIV_EQ_1 : ∀ x : Real, ∀ y : Real, ((real_div x y) = (real_of_num (NUMERAL (BIT1 Nat.zero)))) = ((x = y) ∧ ((¬ (x = (real_of_num (NUMERAL Nat.zero)))) ∧ (¬ (y = (real_of_num (NUMERAL Nat.zero))))))
-axiom thm_REAL_ABS_INV : ∀ x : Real, (real_abs (real_inv x)) = (real_inv (real_abs x))
-axiom thm_REAL_ABS_DIV : ∀ x : Real, ∀ y : Real, (real_abs (real_div x y)) = (real_div (real_abs x) (real_abs y))
-axiom thm_REAL_INV_MUL : ∀ x : Real, ∀ y : Real, (real_inv (real_mul x y)) = (real_mul (real_inv x) (real_inv y))
-axiom thm_REAL_INV_DIV : ∀ x : Real, ∀ y : Real, (real_inv (real_div x y)) = (real_div y x)
-axiom thm_REAL_POW_MUL : ∀ x : Real, ∀ y : Real, ∀ n : Nat, (real_pow (real_mul x y) n) = (real_mul (real_pow x n) (real_pow y n))
-axiom thm_REAL_POW_INV : ∀ x : Real, ∀ n : Nat, (real_pow (real_inv x) n) = (real_inv (real_pow x n))
-axiom thm_REAL_INV_POW : ∀ x : Real, ∀ n : Nat, (real_inv (real_pow x n)) = (real_pow (real_inv x) n)
-axiom thm_REAL_POW_DIV : ∀ x : Real, ∀ y : Real, ∀ n : Nat, (real_pow (real_div x y) n) = (real_div (real_pow x n) (real_pow y n))
-axiom thm_REAL_DIV_EQ_0 : ∀ x : Real, ∀ y : Real, ((real_div x y) = (real_of_num (NUMERAL Nat.zero))) = ((x = (real_of_num (NUMERAL Nat.zero))) ∨ (y = (real_of_num (NUMERAL Nat.zero))))
-axiom thm_REAL_POW_ADD : ∀ x : Real, ∀ m : Nat, ∀ n : Nat, (real_pow x (Nat.add m n)) = (real_mul (real_pow x m) (real_pow x n))
-axiom thm_REAL_POW_NZ : ∀ x : Real, ∀ n : Nat, (¬ (x = (real_of_num (NUMERAL Nat.zero)))) -> ¬ ((real_pow x n) = (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_POW_SUB : ∀ x : Real, ∀ m : Nat, ∀ n : Nat, ((¬ (x = (real_of_num (NUMERAL Nat.zero)))) ∧ (Nat.le m n)) -> (real_pow x (Nat.sub n m)) = (real_div (real_pow x n) (real_pow x m))
-axiom thm_REAL_LT_LCANCEL_IMP : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt (real_mul x y) (real_mul x z))) -> real_lt y z
-axiom thm_REAL_LT_RCANCEL_IMP : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) z) ∧ (real_lt (real_mul x z) (real_mul y z))) -> real_lt x y
-axiom thm_REAL_LE_LCANCEL_IMP : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le (real_mul x y) (real_mul x z))) -> real_le y z
-axiom thm_REAL_LE_RCANCEL_IMP : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) z) ∧ (real_le (real_mul x z) (real_mul y z))) -> real_le x y
-axiom thm_REAL_LE_RMUL_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> (real_le (real_mul x z) (real_mul y z)) = (real_le x y)
-axiom thm_REAL_LE_LMUL_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> (real_le (real_mul z x) (real_mul z y)) = (real_le x y)
-axiom thm_REAL_LT_RMUL_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> (real_lt (real_mul x z) (real_mul y z)) = (real_lt x y)
-axiom thm_REAL_LT_LMUL_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> (real_lt (real_mul z x) (real_mul z y)) = (real_lt x y)
-axiom thm_REAL_LE_MUL_EQ : (∀ x : Real, ∀ y : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) x) -> (real_le (real_of_num (NUMERAL Nat.zero)) (real_mul x y)) = (real_le (real_of_num (NUMERAL Nat.zero)) y)) ∧ (∀ x : Real, ∀ y : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) y) -> (real_le (real_of_num (NUMERAL Nat.zero)) (real_mul x y)) = (real_le (real_of_num (NUMERAL Nat.zero)) x))
-axiom thm_REAL_LT_MUL_EQ : (∀ x : Real, ∀ y : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) x) -> (real_lt (real_of_num (NUMERAL Nat.zero)) (real_mul x y)) = (real_lt (real_of_num (NUMERAL Nat.zero)) y)) ∧ (∀ x : Real, ∀ y : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) y) -> (real_lt (real_of_num (NUMERAL Nat.zero)) (real_mul x y)) = (real_lt (real_of_num (NUMERAL Nat.zero)) x))
-axiom thm_REAL_MUL_POS_LT : ∀ x : Real, ∀ y : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) (real_mul x y)) = (((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt (real_of_num (NUMERAL Nat.zero)) y)) ∨ ((real_lt x (real_of_num (NUMERAL Nat.zero))) ∧ (real_lt y (real_of_num (NUMERAL Nat.zero)))))
-axiom thm_REAL_MUL_POS_LE : ∀ x : Real, ∀ y : Real, (real_le (real_of_num (NUMERAL Nat.zero)) (real_mul x y)) = ((x = (real_of_num (NUMERAL Nat.zero))) ∨ ((y = (real_of_num (NUMERAL Nat.zero))) ∨ (((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt (real_of_num (NUMERAL Nat.zero)) y)) ∨ ((real_lt x (real_of_num (NUMERAL Nat.zero))) ∧ (real_lt y (real_of_num (NUMERAL Nat.zero)))))))
-axiom thm_REAL_LE_RDIV_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> (real_le x (real_div y z)) = (real_le (real_mul x z) y)
-axiom thm_REAL_LE_LDIV_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> (real_le (real_div x z) y) = (real_le x (real_mul y z))
-axiom thm_REAL_LT_RDIV_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> (real_lt x (real_div y z)) = (real_lt (real_mul x z) y)
-axiom thm_REAL_LT_LDIV_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> (real_lt (real_div x z) y) = (real_lt x (real_mul y z))
-axiom thm_REAL_EQ_RDIV_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> (x = (real_div y z)) = ((real_mul x z) = y)
-axiom thm_REAL_EQ_LDIV_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> ((real_div x z) = y) = (x = (real_mul y z))
-axiom thm_REAL_LT_DIV2_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> (real_lt (real_div x z) (real_div y z)) = (real_lt x y)
-axiom thm_REAL_LE_DIV2_EQ : ∀ x : Real, ∀ y : Real, ∀ z : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) z) -> (real_le (real_div x z) (real_div y z)) = (real_le x y)
-axiom thm_REAL_MUL_2 : ∀ x : Real, (real_mul (real_of_num (NUMERAL (BIT0 (BIT1 Nat.zero)))) x) = (real_add x x)
-axiom thm_REAL_POW_EQ_0 : ∀ x : Real, ∀ n : Nat, ((real_pow x n) = (real_of_num (NUMERAL Nat.zero))) = ((x = (real_of_num (NUMERAL Nat.zero))) ∧ (¬ (n = (NUMERAL Nat.zero))))
-axiom thm_REAL_LE_MUL2 : ∀ w : Real, ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) w) ∧ ((real_le w x) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) y) ∧ (real_le y z)))) -> real_le (real_mul w y) (real_mul x z)
-axiom thm_REAL_LT_MUL2 : ∀ w : Real, ∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) w) ∧ ((real_lt w x) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) y) ∧ (real_lt y z)))) -> real_lt (real_mul w y) (real_mul x z)
-axiom thm_REAL_LT_SQUARE : ∀ x : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) (real_mul x x)) = (¬ (x = (real_of_num (NUMERAL Nat.zero))))
-axiom thm_REAL_POW_1 : ∀ x : Real, (real_pow x (NUMERAL (BIT1 Nat.zero))) = x
-axiom thm_REAL_POW_ONE : ∀ n : Nat, (real_pow (real_of_num (NUMERAL (BIT1 Nat.zero))) n) = (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_LT_INV2 : ∀ x : Real, ∀ y : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt x y)) -> real_lt (real_inv y) (real_inv x)
-axiom thm_REAL_LE_INV2 : ∀ x : Real, ∀ y : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le x y)) -> real_le (real_inv y) (real_inv x)
-axiom thm_REAL_LT_LINV : ∀ x : Real, ∀ y : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) y) ∧ (real_lt (real_inv y) x)) -> real_lt (real_inv x) y
-axiom thm_REAL_LT_RINV : ∀ x : Real, ∀ y : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt x (real_inv y))) -> real_lt y (real_inv x)
-axiom thm_REAL_LE_LINV : ∀ x : Real, ∀ y : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) y) ∧ (real_le (real_inv y) x)) -> real_le (real_inv x) y
-axiom thm_REAL_LE_RINV : ∀ x : Real, ∀ y : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le x (real_inv y))) -> real_le y (real_inv x)
-axiom thm_REAL_INV_LE_1 : ∀ x : Real, (real_le (real_of_num (NUMERAL (BIT1 Nat.zero))) x) -> real_le (real_inv x) (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_INV_1_LE : ∀ x : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le x (real_of_num (NUMERAL (BIT1 Nat.zero))))) -> real_le (real_of_num (NUMERAL (BIT1 Nat.zero))) (real_inv x)
-axiom thm_REAL_INV_LT_1 : ∀ x : Real, (real_lt (real_of_num (NUMERAL (BIT1 Nat.zero))) x) -> real_lt (real_inv x) (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_INV_1_LT : ∀ x : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt x (real_of_num (NUMERAL (BIT1 Nat.zero))))) -> real_lt (real_of_num (NUMERAL (BIT1 Nat.zero))) (real_inv x)
-axiom thm_REAL_SUB_INV : ∀ x : Real, ∀ y : Real, ((¬ (x = (real_of_num (NUMERAL Nat.zero)))) ∧ (¬ (y = (real_of_num (NUMERAL Nat.zero))))) -> (real_sub (real_inv x) (real_inv y)) = (real_div (real_sub y x) (real_mul x y))
-axiom thm_REAL_DOWN : ∀ d : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) d) -> ∃ e : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) e) ∧ (real_lt e d)
-axiom thm_REAL_DOWN2 : ∀ d1 : Real, ∀ d2 : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) d1) ∧ (real_lt (real_of_num (NUMERAL Nat.zero)) d2)) -> ∃ e : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) e) ∧ ((real_lt e d1) ∧ (real_lt e d2))
-axiom thm_REAL_POW_LE2 : ∀ n : Nat, ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le x y)) -> real_le (real_pow x n) (real_pow y n)
-axiom thm_REAL_POW_LE_1 : ∀ n : Nat, ∀ x : Real, (real_le (real_of_num (NUMERAL (BIT1 Nat.zero))) x) -> real_le (real_of_num (NUMERAL (BIT1 Nat.zero))) (real_pow x n)
-axiom thm_REAL_POW_1_LE : ∀ n : Nat, ∀ x : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le x (real_of_num (NUMERAL (BIT1 Nat.zero))))) -> real_le (real_pow x n) (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_POW_MONO : ∀ m : Nat, ∀ n : Nat, ∀ x : Real, ((real_le (real_of_num (NUMERAL (BIT1 Nat.zero))) x) ∧ (Nat.le m n)) -> real_le (real_pow x m) (real_pow x n)
-axiom thm_REAL_POW_LT2 : ∀ n : Nat, ∀ x : Real, ∀ y : Real, ((¬ (n = (NUMERAL Nat.zero))) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt x y))) -> real_lt (real_pow x n) (real_pow y n)
-axiom thm_REAL_POW_LT_1 : ∀ n : Nat, ∀ x : Real, ((¬ (n = (NUMERAL Nat.zero))) ∧ (real_lt (real_of_num (NUMERAL (BIT1 Nat.zero))) x)) -> real_lt (real_of_num (NUMERAL (BIT1 Nat.zero))) (real_pow x n)
-axiom thm_REAL_POW_1_LT : ∀ n : Nat, ∀ x : Real, ((¬ (n = (NUMERAL Nat.zero))) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt x (real_of_num (NUMERAL (BIT1 Nat.zero)))))) -> real_lt (real_pow x n) (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_POW_MONO_LT : ∀ m : Nat, ∀ n : Nat, ∀ x : Real, ((real_lt (real_of_num (NUMERAL (BIT1 Nat.zero))) x) ∧ (Nat.lt m n)) -> real_lt (real_pow x m) (real_pow x n)
-axiom thm_REAL_POW_POW : ∀ x : Real, ∀ m : Nat, ∀ n : Nat, (real_pow (real_pow x m) n) = (real_pow x (Nat.mul m n))
-axiom thm_REAL_EQ_RCANCEL_IMP : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((¬ (z = (real_of_num (NUMERAL Nat.zero)))) ∧ ((real_mul x z) = (real_mul y z))) -> x = y
-axiom thm_REAL_EQ_LCANCEL_IMP : ∀ x : Real, ∀ y : Real, ∀ z : Real, ((¬ (z = (real_of_num (NUMERAL Nat.zero)))) ∧ ((real_mul z x) = (real_mul z y))) -> x = y
-axiom thm_REAL_LT_DIV : ∀ x : Real, ∀ y : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_lt (real_of_num (NUMERAL Nat.zero)) y)) -> real_lt (real_of_num (NUMERAL Nat.zero)) (real_div x y)
-axiom thm_REAL_LE_DIV : ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le (real_of_num (NUMERAL Nat.zero)) y)) -> real_le (real_of_num (NUMERAL Nat.zero)) (real_div x y)
-axiom thm_REAL_DIV_POW2 : ∀ x : Real, ∀ m : Nat, ∀ n : Nat, (¬ (x = (real_of_num (NUMERAL Nat.zero)))) -> (real_div (real_pow x m) (real_pow x n)) = (@COND Real _ (Nat.le n m) (real_pow x (Nat.sub m n)) (real_inv (real_pow x (Nat.sub n m))))
-axiom thm_REAL_DIV_POW2_ALT : ∀ x : Real, ∀ m : Nat, ∀ n : Nat, (¬ (x = (real_of_num (NUMERAL Nat.zero)))) -> (real_div (real_pow x m) (real_pow x n)) = (@COND Real _ (Nat.lt n m) (real_pow x (Nat.sub m n)) (real_inv (real_pow x (Nat.sub n m))))
-axiom thm_REAL_LT_POW2 : ∀ n : Nat, real_lt (real_of_num (NUMERAL Nat.zero)) (real_pow (real_of_num (NUMERAL (BIT0 (BIT1 Nat.zero)))) n)
-axiom thm_REAL_LE_POW2 : ∀ n : Nat, real_le (real_of_num (NUMERAL (BIT1 Nat.zero))) (real_pow (real_of_num (NUMERAL (BIT0 (BIT1 Nat.zero)))) n)
-axiom thm_REAL_POW2_ABS : ∀ x : Real, (real_pow (real_abs x) (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero))))
-axiom thm_REAL_LE_SQUARE_ABS : ∀ x : Real, ∀ y : Real, (real_le (real_abs x) (real_abs y)) = (real_le (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero)))) (real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero)))))
-axiom thm_REAL_LT_SQUARE_ABS : ∀ x : Real, ∀ y : Real, (real_lt (real_abs x) (real_abs y)) = (real_lt (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero)))) (real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero)))))
-axiom thm_REAL_EQ_SQUARE_ABS : ∀ x : Real, ∀ y : Real, ((real_abs x) = (real_abs y)) = ((real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero)))))
-axiom thm_REAL_LE_POW_2 : ∀ x : Real, real_le (real_of_num (NUMERAL Nat.zero)) (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero))))
-axiom thm_REAL_LT_POW_2 : ∀ x : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero))))) = (¬ (x = (real_of_num (NUMERAL Nat.zero))))
-axiom thm_REAL_SOS_EQ_0 : ∀ x : Real, ∀ y : Real, ((real_add (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero)))) (real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero))))) = (real_of_num (NUMERAL Nat.zero))) = ((x = (real_of_num (NUMERAL Nat.zero))) ∧ (y = (real_of_num (NUMERAL Nat.zero))))
-axiom thm_REAL_POW_ZERO : ∀ n : Nat, (real_pow (real_of_num (NUMERAL Nat.zero)) n) = (@COND Real _ (n = (NUMERAL Nat.zero)) (real_of_num (NUMERAL (BIT1 Nat.zero))) (real_of_num (NUMERAL Nat.zero)))
-axiom thm_REAL_POW_MONO_INV : ∀ m : Nat, ∀ n : Nat, ∀ x : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ ((real_le x (real_of_num (NUMERAL (BIT1 Nat.zero)))) ∧ (Nat.le n m))) -> real_le (real_pow x m) (real_pow x n)
-axiom thm_REAL_POW_LE2_REV : ∀ n : Nat, ∀ x : Real, ∀ y : Real, ((¬ (n = (NUMERAL Nat.zero))) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) y) ∧ (real_le (real_pow x n) (real_pow y n)))) -> real_le x y
-axiom thm_REAL_POW_LT2_REV : ∀ n : Nat, ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) y) ∧ (real_lt (real_pow x n) (real_pow y n))) -> real_lt x y
-axiom thm_REAL_POW_EQ : ∀ n : Nat, ∀ x : Real, ∀ y : Real, ((¬ (n = (NUMERAL Nat.zero))) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) y) ∧ ((real_pow x n) = (real_pow y n))))) -> x = y
-axiom thm_REAL_POW_EQ_ABS : ∀ n : Nat, ∀ x : Real, ∀ y : Real, ((¬ (n = (NUMERAL Nat.zero))) ∧ ((real_pow x n) = (real_pow y n))) -> (real_abs x) = (real_abs y)
-axiom thm_REAL_POW_EQ_1_IMP : ∀ x : Real, ∀ n : Nat, ((¬ (n = (NUMERAL Nat.zero))) ∧ ((real_pow x n) = (real_of_num (NUMERAL (BIT1 Nat.zero))))) -> (real_abs x) = (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_REAL_POW_EQ_1 : ∀ x : Real, ∀ n : Nat, ((real_pow x n) = (real_of_num (NUMERAL (BIT1 Nat.zero)))) = ((((real_abs x) = (real_of_num (NUMERAL (BIT1 Nat.zero)))) ∧ ((real_lt x (real_of_num (NUMERAL Nat.zero))) -> EVEN n)) ∨ (n = (NUMERAL Nat.zero)))
-axiom thm_REAL_POW_LT2_ODD : ∀ n : Nat, ∀ x : Real, ∀ y : Real, ((real_lt x y) ∧ (ODD n)) -> real_lt (real_pow x n) (real_pow y n)
-axiom thm_REAL_POW_LE2_ODD : ∀ n : Nat, ∀ x : Real, ∀ y : Real, ((real_le x y) ∧ (ODD n)) -> real_le (real_pow x n) (real_pow y n)
-axiom thm_REAL_POW_LT2_ODD_EQ : ∀ n : Nat, ∀ x : Real, ∀ y : Real, (ODD n) -> (real_lt (real_pow x n) (real_pow y n)) = (real_lt x y)
-axiom thm_REAL_POW_LE2_ODD_EQ : ∀ n : Nat, ∀ x : Real, ∀ y : Real, (ODD n) -> (real_le (real_pow x n) (real_pow y n)) = (real_le x y)
-axiom thm_REAL_POW_EQ_ODD_EQ : ∀ n : Nat, ∀ x : Real, ∀ y : Real, (ODD n) -> ((real_pow x n) = (real_pow y n)) = (x = y)
-axiom thm_REAL_POW_EQ_ODD : ∀ n : Nat, ∀ x : Real, ∀ y : Real, ((ODD n) ∧ ((real_pow x n) = (real_pow y n))) -> x = y
-axiom thm_REAL_POW_EQ_EQ : ∀ n : Nat, ∀ x : Real, ∀ y : Real, ((real_pow x n) = (real_pow y n)) = (@COND Prop _ (EVEN n) ((n = (NUMERAL Nat.zero)) ∨ ((real_abs x) = (real_abs y))) (x = y))
-axiom thm_REAL_EVENPOW_ABS : ∀ x : Real, ∀ n : Nat, (EVEN n) -> (real_pow (real_abs x) n) = (real_pow x n)
-axiom thm_REAL_OF_NUM_MOD : ∀ m : Nat, ∀ n : Nat, (real_of_num (Nat.mod m n)) = (real_sub (real_of_num m) (real_mul (real_of_num (Nat.div m n)) (real_of_num n)))
-axiom thm_REAL_OF_NUM_DIV : ∀ m : Nat, ∀ n : Nat, (real_of_num (Nat.div m n)) = (real_sub (real_div (real_of_num m) (real_of_num n)) (real_div (real_of_num (Nat.mod m n)) (real_of_num n)))
-axiom thm_REAL_CONVEX_BOUND2_LT : ∀ (b : Real), ∀ x : Real, ∀ y : Real, ∀ a : Real, ∀ u : Real, ∀ v : Real, ((real_lt x a) ∧ ((real_lt y b) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) u) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) v) ∧ ((real_add u v) = (real_of_num (NUMERAL (BIT1 Nat.zero)))))))) -> real_lt (real_add (real_mul u x) (real_mul v y)) (real_add (real_mul u a) (real_mul v b))
-axiom thm_REAL_CONVEX_BOUND2_LE : ∀ (b : Real), ∀ x : Real, ∀ y : Real, ∀ a : Real, ∀ u : Real, ∀ v : Real, ((real_le x a) ∧ ((real_le y b) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) u) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) v) ∧ ((real_add u v) = (real_of_num (NUMERAL (BIT1 Nat.zero)))))))) -> real_le (real_add (real_mul u x) (real_mul v y)) (real_add (real_mul u a) (real_mul v b))
-axiom thm_REAL_CONVEX_BOUND_LT : ∀ x : Real, ∀ y : Real, ∀ a : Real, ∀ u : Real, ∀ v : Real, ((real_lt x a) ∧ ((real_lt y a) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) u) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) v) ∧ ((real_add u v) = (real_of_num (NUMERAL (BIT1 Nat.zero)))))))) -> real_lt (real_add (real_mul u x) (real_mul v y)) a
-axiom thm_REAL_CONVEX_BOUND_LE : ∀ x : Real, ∀ y : Real, ∀ a : Real, ∀ u : Real, ∀ v : Real, ((real_le x a) ∧ ((real_le y a) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) u) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) v) ∧ ((real_add u v) = (real_of_num (NUMERAL (BIT1 Nat.zero)))))))) -> real_le (real_add (real_mul u x) (real_mul v y)) a
-axiom thm_REAL_CONVEX_BOUND_GT : ∀ x : Real, ∀ y : Real, ∀ a : Real, ∀ u : Real, ∀ v : Real, ((real_lt a x) ∧ ((real_lt a y) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) u) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) v) ∧ ((real_add u v) = (real_of_num (NUMERAL (BIT1 Nat.zero)))))))) -> real_lt a (real_add (real_mul u x) (real_mul v y))
-axiom thm_REAL_CONVEX_BOUND_GE : ∀ x : Real, ∀ y : Real, ∀ a : Real, ∀ u : Real, ∀ v : Real, ((real_le a x) ∧ ((real_le a y) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) u) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) v) ∧ ((real_add u v) = (real_of_num (NUMERAL (BIT1 Nat.zero)))))))) -> real_le a (real_add (real_mul u x) (real_mul v y))
-axiom thm_REAL_CONVEX_BOUNDS_LE : ∀ x : Real, ∀ y : Real, ∀ a : Real, ∀ b : Real, ∀ u : Real, ∀ v : Real, ((real_le a x) ∧ ((real_le x b) ∧ ((real_le a y) ∧ ((real_le y b) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) u) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) v) ∧ ((real_add u v) = (real_of_num (NUMERAL (BIT1 Nat.zero)))))))))) -> (real_le a (real_add (real_mul u x) (real_mul v y))) ∧ (real_le (real_add (real_mul u x) (real_mul v y)) b)
-axiom thm_REAL_CONVEX_BOUNDS_LT : ∀ x : Real, ∀ y : Real, ∀ a : Real, ∀ b : Real, ∀ u : Real, ∀ v : Real, ((real_lt a x) ∧ ((real_lt x b) ∧ ((real_lt a y) ∧ ((real_lt y b) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) u) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) v) ∧ ((real_add u v) = (real_of_num (NUMERAL (BIT1 Nat.zero)))))))))) -> (real_lt a (real_add (real_mul u x) (real_mul v y))) ∧ (real_lt (real_add (real_mul u x) (real_mul v y)) b)
-axiom thm_REAL_ARCH_SIMPLE : ∀ x : Real, ∃ n : Nat, real_le x (real_of_num n)
-axiom thm_REAL_ARCH_LT : ∀ x : Real, ∃ n : Nat, real_lt x (real_of_num n)
-axiom thm_REAL_ARCH : ∀ x : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) x) -> ∀ y : Real, ∃ n : Nat, real_lt y (real_mul (real_of_num n) x)
-axiom thm_REAL_ARCH_INV : ∀ e : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) e) = (∃ n : Nat, (¬ (n = (NUMERAL Nat.zero))) ∧ ((real_lt (real_of_num (NUMERAL Nat.zero)) (real_inv (real_of_num n))) ∧ (real_lt (real_inv (real_of_num n)) e)))
-axiom thm_REAL_POW_LBOUND : ∀ x : Real, ∀ n : Nat, (real_le (real_of_num (NUMERAL Nat.zero)) x) -> real_le (real_add (real_of_num (NUMERAL (BIT1 Nat.zero))) (real_mul (real_of_num n) x)) (real_pow (real_add (real_of_num (NUMERAL (BIT1 Nat.zero))) x) n)
-axiom thm_REAL_ARCH_POW : ∀ x : Real, ∀ y : Real, (real_lt (real_of_num (NUMERAL (BIT1 Nat.zero))) x) -> ∃ n : Nat, real_lt y (real_pow x n)
-axiom thm_REAL_ARCH_POW2 : ∀ x : Real, ∃ n : Nat, real_lt x (real_pow (real_of_num (NUMERAL (BIT0 (BIT1 Nat.zero)))) n)
-axiom thm_REAL_ARCH_POW_INV : ∀ x : Real, ∀ y : Real, ((real_lt (real_of_num (NUMERAL Nat.zero)) y) ∧ (real_lt x (real_of_num (NUMERAL (BIT1 Nat.zero))))) -> ∃ n : Nat, real_lt (real_pow x n) y
-axiom thm_real_sgn : ∀ x : Real, (real_sgn x) = (@COND Real _ (real_lt (real_of_num (NUMERAL Nat.zero)) x) (real_of_num (NUMERAL (BIT1 Nat.zero))) (@COND Real _ (real_lt x (real_of_num (NUMERAL Nat.zero))) (real_neg (real_of_num (NUMERAL (BIT1 Nat.zero)))) (real_of_num (NUMERAL Nat.zero))))
-axiom thm_REAL_SGN_0 : (real_sgn (real_of_num (NUMERAL Nat.zero))) = (real_of_num (NUMERAL Nat.zero))
-axiom thm_REAL_SGN_NEG : ∀ x : Real, (real_sgn (real_neg x)) = (real_neg (real_sgn x))
-axiom thm_REAL_SGN_ABS : ∀ x : Real, (real_mul (real_sgn x) (real_abs x)) = x
-axiom thm_REAL_SGN_ABS_ALT : ∀ x : Real, (real_mul (real_sgn x) x) = (real_abs x)
-axiom thm_REAL_EQ_SGN_ABS : ∀ x : Real, ∀ y : Real, (x = y) = (((real_sgn x) = (real_sgn y)) ∧ ((real_abs x) = (real_abs y)))
-axiom thm_REAL_ABS_SGN : ∀ x : Real, (real_abs (real_sgn x)) = (real_sgn (real_abs x))
-axiom thm_REAL_SGN : ∀ x : Real, (real_sgn x) = (real_div x (real_abs x))
-axiom thm_REAL_SGN_MUL : ∀ x : Real, ∀ y : Real, (real_sgn (real_mul x y)) = (real_mul (real_sgn x) (real_sgn y))
-axiom thm_REAL_SGN_INV : ∀ x : Real, (real_sgn (real_inv x)) = (real_sgn x)
-axiom thm_REAL_SGN_DIV : ∀ x : Real, ∀ y : Real, (real_sgn (real_div x y)) = (real_div (real_sgn x) (real_sgn y))
-axiom thm_REAL_SGN_EQ : (∀ x : Real, ((real_sgn x) = (real_of_num (NUMERAL Nat.zero))) = (x = (real_of_num (NUMERAL Nat.zero)))) ∧ ((∀ x : Real, ((real_sgn x) = (real_of_num (NUMERAL (BIT1 Nat.zero)))) = (real_gt x (real_of_num (NUMERAL Nat.zero)))) ∧ (∀ x : Real, ((real_sgn x) = (real_neg (real_of_num (NUMERAL (BIT1 Nat.zero))))) = (real_lt x (real_of_num (NUMERAL Nat.zero)))))
-axiom thm_REAL_SGN_CASES : ∀ x : Real, ((real_sgn x) = (real_of_num (NUMERAL Nat.zero))) ∨ (((real_sgn x) = (real_of_num (NUMERAL (BIT1 Nat.zero)))) ∨ ((real_sgn x) = (real_neg (real_of_num (NUMERAL (BIT1 Nat.zero))))))
-axiom thm_REAL_SGN_INEQS : (∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) (real_sgn x)) = (real_le (real_of_num (NUMERAL Nat.zero)) x)) ∧ ((∀ x : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) (real_sgn x)) = (real_lt (real_of_num (NUMERAL Nat.zero)) x)) ∧ ((∀ x : Real, (real_ge (real_of_num (NUMERAL Nat.zero)) (real_sgn x)) = (real_ge (real_of_num (NUMERAL Nat.zero)) x)) ∧ ((∀ x : Real, (real_gt (real_of_num (NUMERAL Nat.zero)) (real_sgn x)) = (real_gt (real_of_num (NUMERAL Nat.zero)) x)) ∧ ((∀ x : Real, ((real_of_num (NUMERAL Nat.zero)) = (real_sgn x)) = ((real_of_num (NUMERAL Nat.zero)) = x)) ∧ ((∀ x : Real, (real_le (real_sgn x) (real_of_num (NUMERAL Nat.zero))) = (real_le x (real_of_num (NUMERAL Nat.zero)))) ∧ ((∀ x : Real, (real_lt (real_sgn x) (real_of_num (NUMERAL Nat.zero))) = (real_lt x (real_of_num (NUMERAL Nat.zero)))) ∧ ((∀ x : Real, (real_ge (real_sgn x) (real_of_num (NUMERAL Nat.zero))) = (real_ge x (real_of_num (NUMERAL Nat.zero)))) ∧ ((∀ x : Real, (real_gt (real_sgn x) (real_of_num (NUMERAL Nat.zero))) = (real_gt x (real_of_num (NUMERAL Nat.zero)))) ∧ (∀ x : Real, ((real_sgn x) = (real_of_num (NUMERAL Nat.zero))) = (x = (real_of_num (NUMERAL Nat.zero))))))))))))
-axiom thm_REAL_SGN_POW : ∀ x : Real, ∀ n : Nat, (real_sgn (real_pow x n)) = (real_pow (real_sgn x) n)
-axiom thm_REAL_SGN_POW_2 : ∀ x : Real, (real_sgn (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero))))) = (real_sgn (real_abs x))
-axiom thm_REAL_SGN_REAL_SGN : ∀ x : Real, (real_sgn (real_sgn x)) = (real_sgn x)
-axiom thm_REAL_INV_SGN : ∀ x : Real, (real_inv (real_sgn x)) = (real_sgn x)
-axiom thm_REAL_SGN_EQ_INEQ : ∀ x : Real, ∀ y : Real, ((real_sgn x) = (real_sgn y)) = ((x = y) ∨ (real_lt (real_abs (real_sub x y)) (real_max (real_abs x) (real_abs y))))
-axiom thm_REAL_SGNS_EQ : ∀ x : Real, ∀ y : Real, ((real_sgn x) = (real_sgn y)) = (((x = (real_of_num (NUMERAL Nat.zero))) = (y = (real_of_num (NUMERAL Nat.zero)))) ∧ (((real_gt x (real_of_num (NUMERAL Nat.zero))) = (real_gt y (real_of_num (NUMERAL Nat.zero)))) ∧ ((real_lt x (real_of_num (NUMERAL Nat.zero))) = (real_lt y (real_of_num (NUMERAL Nat.zero))))))
-axiom thm_REAL_SGNS_EQ_ALT : ∀ x : Real, ∀ y : Real, ((real_sgn x) = (real_sgn y)) = (((x = (real_of_num (NUMERAL Nat.zero))) -> y = (real_of_num (NUMERAL Nat.zero))) ∧ (((real_gt x (real_of_num (NUMERAL Nat.zero))) -> real_gt y (real_of_num (NUMERAL Nat.zero))) ∧ ((real_lt x (real_of_num (NUMERAL Nat.zero))) -> real_lt y (real_of_num (NUMERAL Nat.zero)))))
-axiom thm_REAL_WLOG_LE : ∀ (P : Real -> Real -> Prop), ((∀ x : Real, ∀ y : Real, (P x y) = (P y x)) ∧ (∀ x : Real, ∀ y : Real, (real_le x y) -> P x y)) -> ∀ x : Real, ∀ y : Real, P x y
-axiom thm_REAL_WLOG_LT : ∀ (P : Real -> Real -> Prop), ((∀ x : Real, P x x) ∧ ((∀ x : Real, ∀ y : Real, (P x y) = (P y x)) ∧ (∀ x : Real, ∀ y : Real, (real_lt x y) -> P x y))) -> ∀ x : Real, ∀ y : Real, P x y
-axiom thm_REAL_WLOG_LE_3 : ∀ P : Real -> Real -> Real -> Prop, ((∀ x : Real, ∀ y : Real, ∀ z : Real, (P x y z) -> (P y x z) ∧ (P x z y)) ∧ (∀ x : Real, ∀ y : Real, ∀ z : Real, ((real_le x y) ∧ (real_le y z)) -> P x y z)) -> ∀ x : Real, ∀ y : Real, ∀ z : Real, P x y z
-axiom thm_sqrt : ∀ x : Real, (SQRT_HOL x) = (@Classical.epsilon Real _ (fun y : Real => ((real_sgn y) = (real_sgn x)) ∧ ((real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (real_abs x))))
-axiom thm_SQRT_UNIQUE : ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) y) ∧ ((real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero)))) = x)) -> (SQRT_HOL x) = y
-axiom thm_POW_2_SQRT : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) x) -> (SQRT_HOL (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero))))) = x
-axiom thm_SQRT_0 : (SQRT_HOL (real_of_num (NUMERAL Nat.zero))) = (real_of_num (NUMERAL Nat.zero))
-axiom thm_SQRT_1 : (SQRT_HOL (real_of_num (NUMERAL (BIT1 Nat.zero)))) = (real_of_num (NUMERAL (BIT1 Nat.zero)))
-axiom thm_POW_2_SQRT_ABS : ∀ x : Real, (SQRT_HOL (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero))))) = (real_abs x)
-axiom thm_SQRT_WORKS_GEN : ∀ x : Real, ((real_sgn (SQRT_HOL x)) = (real_sgn x)) ∧ ((real_pow (SQRT_HOL x) (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (real_abs x))
-axiom thm_SQRT_UNIQUE_GEN : ∀ x : Real, ∀ y : Real, (((real_sgn y) = (real_sgn x)) ∧ ((real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (real_abs x))) -> (SQRT_HOL x) = y
-axiom thm_SQRT_NEG : ∀ x : Real, (SQRT_HOL (real_neg x)) = (real_neg (SQRT_HOL x))
-axiom thm_REAL_SGN_SQRT : ∀ x : Real, (real_sgn (SQRT_HOL x)) = (real_sgn x)
-axiom thm_SQRT_WORKS : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) x) -> (real_le (real_of_num (NUMERAL Nat.zero)) (SQRT_HOL x)) ∧ ((real_pow (SQRT_HOL x) (NUMERAL (BIT0 (BIT1 Nat.zero)))) = x)
-axiom thm_REAL_POS_EQ_SQUARE : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) x) = (∃ y : Real, (real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero)))) = x)
-axiom thm_SQRT_POS_LE : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) x) -> real_le (real_of_num (NUMERAL Nat.zero)) (SQRT_HOL x)
-axiom thm_SQRT_POW_2 : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) x) -> (real_pow (SQRT_HOL x) (NUMERAL (BIT0 (BIT1 Nat.zero)))) = x
-axiom thm_SQRT_POW2 : ∀ x : Real, ((real_pow (SQRT_HOL x) (NUMERAL (BIT0 (BIT1 Nat.zero)))) = x) = (real_le (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_SQRT_MUL : ∀ x : Real, ∀ y : Real, (SQRT_HOL (real_mul x y)) = (real_mul (SQRT_HOL x) (SQRT_HOL y))
-axiom thm_SQRT_INV : ∀ x : Real, (SQRT_HOL (real_inv x)) = (real_inv (SQRT_HOL x))
-axiom thm_SQRT_DIV : ∀ x : Real, ∀ y : Real, (SQRT_HOL (real_div x y)) = (real_div (SQRT_HOL x) (SQRT_HOL y))
-axiom thm_SQRT_LT_0 : ∀ x : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) (SQRT_HOL x)) = (real_lt (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_SQRT_EQ_0 : ∀ x : Real, ((SQRT_HOL x) = (real_of_num (NUMERAL Nat.zero))) = (x = (real_of_num (NUMERAL Nat.zero)))
-axiom thm_SQRT_LE_0 : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) (SQRT_HOL x)) = (real_le (real_of_num (NUMERAL Nat.zero)) x)
-axiom thm_REAL_ABS_SQRT : ∀ x : Real, (real_abs (SQRT_HOL x)) = (SQRT_HOL (real_abs x))
-axiom thm_SQRT_MONO_LT : ∀ x : Real, ∀ y : Real, (real_lt x y) -> real_lt (SQRT_HOL x) (SQRT_HOL y)
-axiom thm_SQRT_MONO_LE : ∀ x : Real, ∀ y : Real, (real_le x y) -> real_le (SQRT_HOL x) (SQRT_HOL y)
-axiom thm_SQRT_MONO_LT_EQ : ∀ x : Real, ∀ y : Real, (real_lt (SQRT_HOL x) (SQRT_HOL y)) = (real_lt x y)
-axiom thm_SQRT_MONO_LE_EQ : ∀ x : Real, ∀ y : Real, (real_le (SQRT_HOL x) (SQRT_HOL y)) = (real_le x y)
-axiom thm_SQRT_INJ : ∀ x : Real, ∀ y : Real, ((SQRT_HOL x) = (SQRT_HOL y)) = (x = y)
-axiom thm_SQRT_EQ_1 : ∀ x : Real, ((SQRT_HOL x) = (real_of_num (NUMERAL (BIT1 Nat.zero)))) = (x = (real_of_num (NUMERAL (BIT1 Nat.zero))))
-axiom thm_SQRT_POS_LT : ∀ x : Real, (real_lt (real_of_num (NUMERAL Nat.zero)) x) -> real_lt (real_of_num (NUMERAL Nat.zero)) (SQRT_HOL x)
-axiom thm_REAL_LE_LSQRT : ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) y) ∧ (real_le x (real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero)))))) -> real_le (SQRT_HOL x) y
-axiom thm_REAL_LE_RSQRT : ∀ x : Real, ∀ y : Real, (real_le (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero)))) y) -> real_le x (SQRT_HOL y)
-axiom thm_REAL_LT_LSQRT : ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) y) ∧ (real_lt x (real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero)))))) -> real_lt (SQRT_HOL x) y
-axiom thm_REAL_LT_RSQRT : ∀ x : Real, ∀ y : Real, (real_lt (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero)))) y) -> real_lt x (SQRT_HOL y)
-axiom thm_SQRT_EVEN_POW2 : ∀ n : Nat, (EVEN n) -> (SQRT_HOL (real_pow (real_of_num (NUMERAL (BIT0 (BIT1 Nat.zero)))) n)) = (real_pow (real_of_num (NUMERAL (BIT0 (BIT1 Nat.zero)))) (Nat.div n (NUMERAL (BIT0 (BIT1 Nat.zero)))))
-axiom thm_REAL_DIV_SQRT : ∀ x : Real, (real_le (real_of_num (NUMERAL Nat.zero)) x) -> (real_div x (SQRT_HOL x)) = (SQRT_HOL x)
-axiom thm_REAL_RSQRT_LE : ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ ((real_le (real_of_num (NUMERAL Nat.zero)) y) ∧ (real_le x (SQRT_HOL y)))) -> real_le (real_pow x (NUMERAL (BIT0 (BIT1 Nat.zero)))) y
-axiom thm_REAL_LSQRT_LE : ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le (SQRT_HOL x) y)) -> real_le x (real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero))))
-axiom thm_REAL_SQRT_POW_2 : ∀ x : Real, (real_pow (SQRT_HOL x) (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (real_abs x)
-axiom thm_REAL_ABS_LE_SQRT_POS : ∀ x : Real, ∀ y : Real, ((real_le (real_of_num (NUMERAL Nat.zero)) x) ∧ (real_le (real_of_num (NUMERAL Nat.zero)) y)) -> real_le (real_abs (real_sub (SQRT_HOL x) (SQRT_HOL y))) (SQRT_HOL (real_abs (real_sub x y)))
-axiom thm_REAL_ABS_LE_SQRT : ∀ x : Real, ∀ y : Real, real_le (real_abs (real_sub (SQRT_HOL x) (SQRT_HOL y))) (SQRT_HOL (real_mul (real_of_num (NUMERAL (BIT0 (BIT1 Nat.zero)))) (real_abs (real_sub x y))))
+def hol_imp (p q : Prop) : Prop := p -> q
+
+def hol_FORALL {A : Type} [Nonempty A] (P : A -> Prop) : Prop := ∀ x : A, P x
+
+noncomputable def hol_el {A : Type} [h : Nonempty A] : A := Classical.choice h
+
+axiom hol_T_DEF : 
+  True = ((fun (p : Prop) ↦ p) = fun (p : Prop) ↦ p)
+
+axiom hol_AND_DEF : 
+  And = fun (p q : Prop) ↦ (fun (f : Prop → Set Prop) ↦ f p q) = fun (f : Prop → Set Prop) ↦ f True True
+
+axiom hol_IMP_DEF : 
+  hol_imp = fun (p q : Prop) ↦ (p ∧ q) = p
+
+axiom hol_FORALL_DEF : 
+  ∀ {A : Type} [inst : Nonempty A], hol_FORALL = fun (P : Set A) ↦ P = fun (x : A) ↦ True
+
+axiom hol_EXISTS_DEF : 
+  ∀ {A : Type} [Nonempty A], Exists = fun (P : Set A) ↦ ∀ (q : Prop), (∀ (x : A), P x → q) → q
+
+axiom hol_OR_DEF : 
+  Or = fun (p q : Prop) ↦ ∀ (r : Prop), (p → r) → (q → r) → r
+
+axiom hol_F_DEF : 
+  False = ∀ (p : Prop), p
+
+axiom hol_NOT_DEF : 
+  Not = fun (p : Prop) ↦ p → False
+
+axiom hol_EXISTS_UNIQUE_DEF : 
+  ∀ {A : Type} [Nonempty A], ExistsUnique = fun (P : Set A) ↦ Exists P ∧ ∀ (x y : A), P x ∧ P y → x = y
+
+axiom hol__FALSITY_ : 
+  False = False
+
+axiom hol_EQ_REFL : 
+  ∀ {A : Type} [Nonempty A] (x : A), x = x
+
+axiom hol_REFL_CLAUSE : 
+  ∀ {A : Type} [Nonempty A] (x : A), (x = x) = True
+
+axiom hol_EQ_SYM : 
+  ∀ {A : Type} [Nonempty A] (x y : A), x = y → y = x
+
+axiom hol_EQ_SYM_EQ : 
+  ∀ {A : Type} [Nonempty A] (x y : A), (x = y) = (y = x)
+
+axiom hol_EQ_TRANS : 
+  ∀ {A : Type} [Nonempty A] (x y z : A), x = y ∧ y = z → x = z
+
+axiom hol_BETA_THM : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B) (y : A), (fun (x : A) ↦ f x) y = f y
+
+axiom hol_ABS_SIMP : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (t1 : A) (t2 : B), (fun (x : B) ↦ t1) t2 = t1
+
+axiom hol_CONJ_ASSOC : 
+  ∀ (t1 t2 t3 : Prop), (t1 ∧ t2 ∧ t3) = ((t1 ∧ t2) ∧ t3)
+
+axiom hol_CONJ_SYM : 
+  ∀ (t1 t2 : Prop), (t1 ∧ t2) = (t2 ∧ t1)
+
+axiom hol_CONJ_ACI : 
+  ∀ (r p q : Prop),
+    (p ∧ q) = (q ∧ p) ∧ ((p ∧ q) ∧ r) = (p ∧ q ∧ r) ∧ (p ∧ q ∧ r) = (q ∧ p ∧ r) ∧ (p ∧ p) = p ∧ (p ∧ p ∧ q) = (p ∧ q)
+
+axiom hol_DISJ_ASSOC : 
+  ∀ (t1 t2 t3 : Prop), (t1 ∨ t2 ∨ t3) = ((t1 ∨ t2) ∨ t3)
+
+axiom hol_DISJ_SYM : 
+  ∀ (t1 t2 : Prop), (t1 ∨ t2) = (t2 ∨ t1)
+
+axiom hol_DISJ_ACI : 
+  ∀ (r p q : Prop),
+    (p ∨ q) = (q ∨ p) ∧ ((p ∨ q) ∨ r) = (p ∨ q ∨ r) ∧ (p ∨ q ∨ r) = (q ∨ p ∨ r) ∧ (p ∨ p) = p ∧ (p ∨ p ∨ q) = (p ∨ q)
+
+axiom hol_IMP_CONJ : 
+  ∀ (p q r : Prop), (p ∧ q → r) = (p → q → r)
+
+axiom hol_IMP_CONJ_ALT : 
+  ∀ (q p r : Prop), (p ∧ q → r) = (q → p → r)
+
+axiom hol_LEFT_OR_DISTRIB : 
+  ∀ (p q r : Prop), (p ∧ (q ∨ r)) = (p ∧ q ∨ p ∧ r)
+
+axiom hol_RIGHT_OR_DISTRIB : 
+  ∀ (p q r : Prop), ((p ∨ q) ∧ r) = (p ∧ r ∨ q ∧ r)
+
+axiom hol_FORALL_SIMP : 
+  ∀ {A : Type} [Nonempty A] (t : Prop), (∀ (x : A), t) = t
+
+axiom hol_EXISTS_SIMP : 
+  ∀ {A : Type} [Nonempty A] (t : Prop), (∃ (x : A), t) = t
+
+axiom hol_EQ_CLAUSES : 
+  ∀ (t : Prop), (True = t) = t ∧ (t = True) = t ∧ (False = t) = ¬t ∧ (t = False) = ¬t
+
+axiom hol_NOT_CLAUSES_WEAK : 
+  (¬True) = False ∧ (¬False) = True
+
+axiom hol_AND_CLAUSES : 
+  ∀ (t : Prop), (True ∧ t) = t ∧ (t ∧ True) = t ∧ (False ∧ t) = False ∧ (t ∧ False) = False ∧ (t ∧ t) = t
+
+axiom hol_OR_CLAUSES : 
+  ∀ (t : Prop), (True ∨ t) = True ∧ (t ∨ True) = True ∧ (False ∨ t) = t ∧ (t ∨ False) = t ∧ (t ∨ t) = t
+
+axiom hol_IMP_CLAUSES : 
+  ∀ (t : Prop), (True → t) = t ∧ (t → True) = True ∧ (False → t) = True ∧ (t → t) = True ∧ (t → False) = ¬t
+
+axiom hol_EXISTS_UNIQUE_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A), (∃! x : A, P x) = ((∃ (x : A), P x) ∧ ∀ (x x' : A), P x ∧ P x' → x = x')
+
+axiom hol_EXISTS_REFL : 
+  ∀ {A : Type} [Nonempty A] (a : A), ∃ (x : A), x = a
+
+axiom hol_EXISTS_UNIQUE_REFL : 
+  ∀ {A : Type} [Nonempty A] (a : A), ∃! x : A, x = a
+
+axiom hol_UNWIND_THM1 : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (a : A), (∃ (x : A), a = x ∧ P x) = P a
+
+axiom hol_UNWIND_THM2 : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (a : A), (∃ (x : A), x = a ∧ P x) = P a
+
+axiom hol_FORALL_UNWIND_THM2 : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (a : A), (∀ (x : A), x = a → P x) = P a
+
+axiom hol_FORALL_UNWIND_THM1 : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (a : A), (∀ (x : A), a = x → P x) = P a
+
+axiom hol_SWAP_FORALL_THM : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : A → Set B), (∀ (x : A) (y : B), P x y) = ∀ (y : B) (x : A), P x y
+
+axiom hol_SWAP_EXISTS_THM : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : A → Set B), (∃ (x : A) (y : B), P x y) = ∃ (y : B) (x : A), P x y
+
+axiom hol_FORALL_AND_THM : 
+  ∀ {A : Type} [Nonempty A] (P Q : Set A), (∀ (x : A), P x ∧ Q x) = ((∀ (x : A), P x) ∧ ∀ (x : A), Q x)
+
+axiom hol_AND_FORALL_THM : 
+  ∀ {A : Type} [Nonempty A] (P Q : Set A), ((∀ (x : A), P x) ∧ ∀ (x : A), Q x) = ∀ (x : A), P x ∧ Q x
+
+axiom hol_LEFT_AND_FORALL_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (Q : Prop), ((∀ (x : A), P x) ∧ Q) = ∀ (x : A), P x ∧ Q
+
+axiom hol_RIGHT_AND_FORALL_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Prop) (Q : Set A), (P ∧ ∀ (x : A), Q x) = ∀ (x : A), P ∧ Q x
+
+axiom hol_EXISTS_OR_THM : 
+  ∀ {A : Type} [Nonempty A] (P Q : Set A), (∃ (x : A), P x ∨ Q x) = ((∃ (x : A), P x) ∨ ∃ (x : A), Q x)
+
+axiom hol_OR_EXISTS_THM : 
+  ∀ {A : Type} [Nonempty A] (P Q : Set A), ((∃ (x : A), P x) ∨ ∃ (x : A), Q x) = ∃ (x : A), P x ∨ Q x
+
+axiom hol_LEFT_OR_EXISTS_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (Q : Prop), ((∃ (x : A), P x) ∨ Q) = ∃ (x : A), P x ∨ Q
+
+axiom hol_RIGHT_OR_EXISTS_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Prop) (Q : Set A), (P ∨ ∃ (x : A), Q x) = ∃ (x : A), P ∨ Q x
+
+axiom hol_LEFT_EXISTS_AND_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (Q : Prop), (∃ (x : A), P x ∧ Q) = ((∃ (x : A), P x) ∧ Q)
+
+axiom hol_RIGHT_EXISTS_AND_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Prop) (Q : Set A), (∃ (x : A), P ∧ Q x) = (P ∧ ∃ (x : A), Q x)
+
+axiom hol_TRIV_EXISTS_AND_THM : 
+  ∀ {A : Type} [Nonempty A] (P Q : Prop), (∃ (x : A), P ∧ Q) = ((∃ (x : A), P) ∧ ∃ (x : A), Q)
+
+axiom hol_LEFT_AND_EXISTS_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (Q : Prop), ((∃ (x : A), P x) ∧ Q) = ∃ (x : A), P x ∧ Q
+
+axiom hol_RIGHT_AND_EXISTS_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Prop) (Q : Set A), (P ∧ ∃ (x : A), Q x) = ∃ (x : A), P ∧ Q x
+
+axiom hol_TRIV_AND_EXISTS_THM : 
+  ∀ {A : Type} [Nonempty A] (P Q : Prop), ((∃ (x : A), P) ∧ ∃ (x : A), Q) = ∃ (x : A), P ∧ Q
+
+axiom hol_TRIV_FORALL_OR_THM : 
+  ∀ {A : Type} [Nonempty A] (P Q : Prop), (∀ (x : A), P ∨ Q) = ((∀ (x : A), P) ∨ ∀ (x : A), Q)
+
+axiom hol_TRIV_OR_FORALL_THM : 
+  ∀ {A : Type} [Nonempty A] (P Q : Prop), ((∀ (x : A), P) ∨ ∀ (x : A), Q) = ∀ (x : A), P ∨ Q
+
+axiom hol_RIGHT_IMP_FORALL_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Prop) (Q : Set A), (P → ∀ (x : A), Q x) = ∀ (x : A), P → Q x
+
+axiom hol_RIGHT_FORALL_IMP_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Prop) (Q : Set A), (∀ (x : A), P → Q x) = (P → ∀ (x : A), Q x)
+
+axiom hol_LEFT_IMP_EXISTS_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (Q : Prop), ((∃ (x : A), P x) → Q) = ∀ (x : A), P x → Q
+
+axiom hol_LEFT_FORALL_IMP_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (Q : Prop), (∀ (x : A), P x → Q) = ((∃ (x : A), P x) → Q)
+
+axiom hol_TRIV_FORALL_IMP_THM : 
+  ∀ {A : Type} [Nonempty A] (P Q : Prop), (∀ (x : A), P → Q) = ((∃ (x : A), P) → ∀ (x : A), Q)
+
+axiom hol_TRIV_EXISTS_IMP_THM : 
+  ∀ {A : Type} [Nonempty A] (P Q : Prop), (∃ (x : A), P → Q) = ((∀ (x : A), P) → ∃ (x : A), Q)
+
+axiom hol_MONO_FORALL : 
+  ∀ {A : Type} [Nonempty A] (P Q : Set A), (∀ (x : A), P x → Q x) → (∀ (x : A), P x) → ∀ (x : A), Q x
+
+axiom hol_MONO_EXISTS : 
+  ∀ {A : Type} [Nonempty A] (P Q : Set A), (∀ (x : A), P x → Q x) → (∃ (x : A), P x) → ∃ (x : A), Q x
+
+axiom hol_WLOG_RELATION : 
+  ∀ {A : Type} [Nonempty A] (R' P : A → Set A),
+    ((∀ (x y : A), P x y → P y x) ∧ (∀ (x y : A), R' x y ∨ R' y x) ∧ ∀ (x y : A), R' x y → P x y) → ∀ (x y : A), P x y
+
+axiom hol_EXISTS_UNIQUE_ALT : 
+  ∀ {A : Type} [Nonempty A] (P : Set A), (∃! x : A, P x) = ∃ (x : A), ∀ (y : A), P y = (x = y)
+
+axiom hol_EXISTS_UNIQUE : 
+  ∀ {A : Type} [Nonempty A] (P : Set A), (∃! x : A, P x) = ∃ (x : A), P x ∧ ∀ (y : A), P y → y = x
+
+axiom hol_ETA_AX : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (t : A → B), (fun (x : A) ↦ t x) = t
+
+axiom hol_EQ_EXT : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f g : A → B), (∀ (x : A), f x = g x) → f = g
+
+axiom hol_FUN_EQ_THM : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f g : A → B), (f = g) = ∀ (x : A), f x = g x
+
+axiom hol_SELECT_AX : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A) (x : A), P x → P (Classical.epsilon P)
+
+axiom hol_EXISTS_THM : 
+  ∀ {A : Type} [inst : Nonempty A], Exists = fun (P : Set A) ↦ P (Classical.epsilon P)
+
+axiom hol_SELECT_REFL : 
+  ∀ {A : Type} [inst : Nonempty A] (x : A), (Classical.epsilon fun (y : A) ↦ y = x) = x
+
+axiom hol_SELECT_UNIQUE : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A) (x : A), (∀ (y : A), P y = (y = x)) → Classical.epsilon P = x
+
+axiom hol_EXCLUDED_MIDDLE : 
+  ∀ (t : Prop), t ∨ ¬t
+
+axiom hol_BOOL_CASES_AX : 
+  ∀ (t : Prop), t = True ∨ t = False
+
+axiom hol_DE_MORGAN_THM : 
+  ∀ (t1 t2 : Prop), (¬(t1 ∧ t2)) = (¬t1 ∨ ¬t2) ∧ (¬(t1 ∨ t2)) = (¬t1 ∧ ¬t2)
+
+axiom hol_NOT_CLAUSES : 
+  (∀ (t : Prop), (¬¬t) = t) ∧ (¬True) = False ∧ (¬False) = True
+
+axiom hol_NOT_IMP : 
+  ∀ (t1 t2 : Prop), (¬(t1 → t2)) = (t1 ∧ ¬t2)
+
+axiom hol_CONTRAPOS_THM : 
+  ∀ (t1 t2 : Prop), (¬t1 → ¬t2) = (t2 → t1)
+
+axiom hol_NOT_EXISTS_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A), (¬∃ (x : A), P x) = ∀ (x : A), ¬P x
+
+axiom hol_EXISTS_NOT_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A), (∃ (x : A), ¬P x) = ¬∀ (x : A), P x
+
+axiom hol_NOT_FORALL_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A), (¬∀ (x : A), P x) = ∃ (x : A), ¬P x
+
+axiom hol_FORALL_NOT_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A), (∀ (x : A), ¬P x) = ¬∃ (x : A), P x
+
+axiom hol_FORALL_BOOL_THM : 
+  ∀ (P : Set Prop), (∀ (b : Prop), P b) = (P True ∧ P False)
+
+axiom hol_EXISTS_BOOL_THM : 
+  ∀ (P : Set Prop), (∃ (b : Prop), P b) = (P True ∨ P False)
+
+axiom hol_LEFT_FORALL_OR_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (Q : Prop), (∀ (x : A), P x ∨ Q) = ((∀ (x : A), P x) ∨ Q)
+
+axiom hol_RIGHT_FORALL_OR_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Prop) (Q : Set A), (∀ (x : A), P ∨ Q x) = (P ∨ ∀ (x : A), Q x)
+
+axiom hol_LEFT_OR_FORALL_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (Q : Prop), ((∀ (x : A), P x) ∨ Q) = ∀ (x : A), P x ∨ Q
+
+axiom hol_RIGHT_OR_FORALL_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Prop) (Q : Set A), (P ∨ ∀ (x : A), Q x) = ∀ (x : A), P ∨ Q x
+
+axiom hol_LEFT_IMP_FORALL_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (Q : Prop), ((∀ (x : A), P x) → Q) = ∃ (x : A), P x → Q
+
+axiom hol_LEFT_EXISTS_IMP_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set A) (Q : Prop), (∃ (x : A), P x → Q) = ((∀ (x : A), P x) → Q)
+
+axiom hol_RIGHT_IMP_EXISTS_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Prop) (Q : Set A), (P → ∃ (x : A), Q x) = ∃ (x : A), P → Q x
+
+axiom hol_RIGHT_EXISTS_IMP_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Prop) (Q : Set A), (∃ (x : A), P → Q x) = (P → ∃ (x : A), Q x)
+
+axiom hol_COND_DEF : 
+  ∀ {A : Type} [inst : Nonempty A],
+    (fun (P : Prop) (x y : A) ↦ if P then x else y) = fun (t : Prop) (t1 t2 : A) ↦
+      Classical.epsilon fun (x : A) ↦ (t = True → x = t1) ∧ (t = False → x = t2)
+
+axiom hol_COND_CLAUSES : 
+  ∀ {A : Type} [Nonempty A] (t1 t2 : A), (if True then t1 else t2) = t1 ∧ (if False then t1 else t2) = t2
+
+axiom hol_COND_EXPAND : 
+  ∀ (b t1 t2 : Prop), (if b then t1 else t2) = ((¬b ∨ t1) ∧ (b ∨ t2))
+
+axiom hol_COND_ID : 
+  ∀ {A : Type} [Nonempty A] (b : Prop) (t : A), (if b then t else t) = t
+
+axiom hol_COND_RAND : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (b : Prop) (f : A → B) (x y : A),
+    f (if b then x else y) = if b then f x else f y
+
+axiom hol_COND_RATOR : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (b : Prop) (f g : A → B) (x : A),
+    (if b then f else g) x = if b then f x else g x
+
+axiom hol_COND_ABS : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (b : Prop) (f g : A → B),
+    (fun (x : A) ↦ if b then f x else g x) = if b then f else g
+
+axiom hol_COND_SWAP : 
+  ∀ {A : Type} [Nonempty A] (p : Prop) (x y : A), (if ¬p then x else y) = if p then y else x
+
+axiom hol_MONO_COND : 
+  ∀ (A C b B D : Prop), (A → B) ∧ (C → D) → (if b then A else C) → if b then B else D
+
+axiom hol_COND_ELIM_THM : 
+  ∀ {A : Type} [Nonempty A] (x : A) (c : Prop) (P : Set A) (y : A), P (if c then x else y) = ((c → P x) ∧ (¬c → P y))
+
+axiom hol_SKOLEM_THM : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : A → Set B),
+    (∀ (x : A), ∃ (y : B), P x y) = ∃ (y : A → B), ∀ (x : A), P x (y x)
+
+axiom hol_SKOLEM_THM_GEN : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : Set A) (R' : A → Set B),
+    (∀ (x : A), P x → ∃ (y : B), R' x y) = ∃ (f : A → B), ∀ (x : A), P x → R' x (f x)
+
+axiom hol_UNIQUE_SKOLEM_ALT : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : A → Set B),
+    (∀ (x : A), ∃! y : B, P x y) = ∃ (f : A → B), ∀ (x : A) (y : B), P x y = (f x = y)
+
+axiom hol_UNIQUE_SKOLEM_THM : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : A → Set B),
+    (∀ (x : A), ∃! y : B, P x y) = ∃! f : A → B, ∀ (x : A), P x (f x)
+
+axiom hol_bool_INDUCT : 
+  ∀ (P : Set Prop), P False ∧ P True → ∀ (x : Prop), P x
+
+axiom hol_bool_RECURSION : 
+  ∀ {A : Type} [Nonempty A] (a b : A), ∃ (f : Prop → A), f False = a ∧ f True = b
+
+axiom hol_o_DEF : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (f : B → C) (g : A → B), f ∘ g = fun (x : A) ↦ f (g x)
+
+axiom hol_I_DEF : 
+  ∀ {A : Type} [Nonempty A], id = fun (x : A) ↦ x
+
+axiom hol_o_THM : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (f : B → C) (g : A → B) (x : A), (f ∘ g) x = f (g x)
+
+axiom hol_o_ASSOC : 
+  ∀ {A B C D : Type} [Nonempty A] [Nonempty B] [Nonempty C] [Nonempty D] (f : C → D) (g : B → C) (h : A → B),
+    f ∘ g ∘ h = (f ∘ g) ∘ h
+
+axiom hol_I_THM : 
+  ∀ {A : Type} [Nonempty A] (x : A), id x = x
+
+axiom hol_I_O_ID : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B), id ∘ f = f ∧ f ∘ id = f
+
+axiom hol_EXISTS_ONE_REP : 
+  ∃ (b : Prop), b
+
+axiom hol_one_DEF : 
+  () = Classical.epsilon fun (x : Unit) ↦ True
+
+axiom hol_one : 
+  ∀ (v : Unit), v = ()
+
+axiom hol_one_axiom : 
+  ∀ {A : Type} [Nonempty A] (f g : A → Unit), f = g
+
+axiom hol_one_INDUCT : 
+  ∀ (P : Set Unit), P () → ∀ (x : Unit), P x
+
+axiom hol_one_RECURSION : 
+  ∀ {A : Type} [Nonempty A] (e : A), ∃ (fn : Unit → A), fn () = e
+
+axiom hol_one_Axiom : 
+  ∀ {A : Type} [Nonempty A] (e : A), ∃! fn : Unit → A, fn () = e
+
+axiom hol_FORALL_ONE_THM : 
+  ∀ (P : Set Unit), (∀ (x : Unit), P x) = P ()
+
+axiom hol_EXISTS_ONE_THM : 
+  ∀ (P : Set Unit), (∃ (x : Unit), P x) = P ()
+
+axiom hol_ETA_ONE : 
+  ∀ {A : Type} [Nonempty A] (f : Unit → A), (fun (x : Unit) ↦ f ()) = f
+
+axiom hol_LET_DEF : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B) (x : A), f x = f x
+
+axiom hol_LET_END_DEF : 
+  ∀ {A : Type} [Nonempty A] (t : A), id t = t
+
+axiom hol_GABS_DEF : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A), Classical.epsilon P = Classical.epsilon P
+
+axiom hol_GEQ_DEF : 
+  ∀ {A : Type} [Nonempty A] (a b : A), (a = b) = (a = b)
+
+axiom hol__SEQPATTERN : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B],
+    _SEQPATTERN = fun (r s : A → Set B) (x : A) ↦ if ∃ (y : B), r x y then r x else s x
+
+axiom hol__UNGUARDED_PATTERN : 
+  (fun (p r : Prop) ↦ p ∧ r) = fun (p r : Prop) ↦ p ∧ r
+
+axiom hol__GUARDED_PATTERN : 
+  (fun (p g r : Prop) ↦ p ∧ g ∧ r) = fun (p g r : Prop) ↦ p ∧ g ∧ r
+
+axiom hol__MATCH : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B],
+    _MATCH = fun (e : A) (r : A → Set B) ↦
+      if ExistsUnique (r e) then Classical.epsilon (r e) else Classical.epsilon fun (z : B) ↦ False
+
+axiom hol__FUNCTION : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B],
+    _FUNCTION = fun (r : A → Set B) (x : A) ↦
+      if ExistsUnique (r x) then Classical.epsilon (r x) else Classical.epsilon fun (z : B) ↦ False
+
+axiom hol_mk_pair_def : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (x : A) (y : B),
+    mk_pair x y = fun (a : A) (b : B) ↦ a = x ∧ b = y
+
+axiom hol_PAIR_EXISTS_THM : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B], ∃ (x : A → Set B) (a : A) (b : B), x = mk_pair a b
+
+axiom hol_REP_ABS_PAIR : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (x : A) (y : B),
+    REP_prod (ABS_prod (mk_pair x y)) = mk_pair x y
+
+axiom hol_COMMA_DEF : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (x : A) (y : B), (x, y) = ABS_prod (mk_pair x y)
+
+axiom hol_FST_DEF : 
+  ∀ {A B : Type} [inst : Nonempty A] [Nonempty B] (p : A × B),
+    p.1 = Classical.epsilon fun (x : A) ↦ ∃ (y : B), p = (x, y)
+
+axiom hol_SND_DEF : 
+  ∀ {A B : Type} [Nonempty A] [inst : Nonempty B] (p : A × B),
+    p.2 = Classical.epsilon fun (y : B) ↦ ∃ (x : A), p = (x, y)
+
+axiom hol_PAIR_EQ : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (x : A) (y : B) (a : A) (b : B), ((x, y) = (a, b)) = (x = a ∧ y = b)
+
+axiom hol_PAIR_SURJECTIVE : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (p : A × B), ∃ (x : A) (y : B), p = (x, y)
+
+axiom hol_FST : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (x : A) (y : B), (x, y).1 = x
+
+axiom hol_SND : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (x : A) (y : B), (x, y).2 = y
+
+axiom hol_PAIR : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (x : A × B), (x.1, x.2) = x
+
+axiom hol_pair_INDUCT : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : Set (A × B)), (∀ (x : A) (y : B), P (x, y)) → ∀ (p : A × B), P p
+
+axiom hol_pair_RECURSION : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (PAIR' : A → B → C),
+    ∃ (fn : A × B → C), ∀ (a0 : A) (a1 : B), fn (a0, a1) = PAIR' a0 a1
+
+axiom hol_CURRY_DEF : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (f : A × B → C) (x : A) (y : B), f (x, y) = f (x, y)
+
+axiom hol_UNCURRY_DEF : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (f : A → B → C) (x : A) (y : B), f (x, y).1 (x, y).2 = f x y
+
+axiom hol_PASSOC_DEF : 
+  ∀ {A B C D : Type} [Nonempty A] [Nonempty B] [Nonempty C] [Nonempty D] (f : (A × B) × C → D) (x : A) (y : B) (z : C),
+    f (((x, y, z).1, (x, y, z).2.1), (x, y, z).2.2) = f ((x, y), z)
+
+axiom hol_FORALL_PAIR_THM : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : Set (A × B)), (∀ (p : A × B), P p) = ∀ (p1 : A) (p2 : B), P (p1, p2)
+
+axiom hol_EXISTS_PAIR_THM : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : Set (A × B)), (∃ (p : A × B), P p) = ∃ (p1 : A) (p2 : B), P (p1, p2)
+
+axiom hol_LAMBDA_PAIR_THM : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [inst : Nonempty C] (t : A × B → C),
+    (fun (p : A × B) ↦ t p) = Classical.epsilon fun (f : A × B → C) ↦ ∀ (x : A) (y : B), f (x, y) = t (x, y)
+
+axiom hol_LAMBDA_PAIR : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [inst : Nonempty C] (f : A → B → C),
+    (Classical.epsilon fun (f' : A × B → C) ↦ ∀ (x : A) (y : B), f' (x, y) = f x y) = fun (p : A × B) ↦ f p.1 p.2
+
+axiom hol_LAMBDA_TRIPLE_THM : 
+  ∀ {A B C D : Type} [Nonempty A] [Nonempty B] [Nonempty C] [inst : Nonempty D] (f : A × B × C → D),
+    (fun (t : A × B × C) ↦ f t) =
+      Classical.epsilon fun (f' : A × B × C → D) ↦ ∀ (x : A) (y : B) (z : C), f' (x, y, z) = f (x, y, z)
+
+axiom hol_LAMBDA_TRIPLE : 
+  ∀ {A B C D : Type} [Nonempty A] [Nonempty B] [Nonempty C] [inst : Nonempty D] (f : A → B → C → D),
+    (Classical.epsilon fun (f' : A × B × C → D) ↦ ∀ (x : A) (y : B) (z : C), f' (x, y, z) = f x y z) =
+      fun (t : A × B × C) ↦ f t.1 t.2.1 t.2.2
+
+axiom hol_PAIRED_ETA_THM : 
+  ∀ {A B C D E : Type} [Nonempty A] [Nonempty B] [inst : Nonempty C] [inst_1 : Nonempty D] [inst_2 : Nonempty E],
+    (∀ (f : A × B → C), (Classical.epsilon fun (f' : A × B → C) ↦ ∀ (x : A) (y : B), f' (x, y) = f (x, y)) = f) ∧
+      (∀ (f : A × B × C → D),
+          (Classical.epsilon fun (f' : A × B × C → D) ↦ ∀ (x : A) (y : B) (z : C), f' (x, y, z) = f (x, y, z)) = f) ∧
+        ∀ (f : A × B × C × D → E),
+          (Classical.epsilon fun (f' : A × B × C × D → E) ↦
+              ∀ (w : A) (x : B) (y : C) (z : D), f' (w, x, y, z) = f (w, x, y, z)) =
+            f
+
+axiom hol_FORALL_UNCURRY : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (P : Set (A → B → C)),
+    (∀ (f : A → B → C), P f) = ∀ (f : A × B → C), P fun (a : A) (b : B) ↦ f (a, b)
+
+axiom hol_EXISTS_UNCURRY : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (P : Set (A → B → C)),
+    (∃ (f : A → B → C), P f) = ∃ (f : A × B → C), P fun (a : A) (b : B) ↦ f (a, b)
+
+axiom hol_EXISTS_CURRY : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [inst : Nonempty C] (P : Set (A × B → C)),
+    (∃ (f : A × B → C), P f) =
+      ∃ (f : A → B → C), P (Classical.epsilon fun (f' : A × B → C) ↦ ∀ (a : A) (b : B), f' (a, b) = f a b)
+
+axiom hol_FORALL_CURRY : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [inst : Nonempty C] (P : Set (A × B → C)),
+    (∀ (f : A × B → C), P f) =
+      ∀ (f : A → B → C), P (Classical.epsilon fun (f' : A × B → C) ↦ ∀ (a : A) (b : B), f' (a, b) = f a b)
+
+axiom hol_FORALL_UNPAIR_THM : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : A → Set B), (∀ (x : A) (y : B), P x y) = ∀ (z : A × B), P z.1 z.2
+
+axiom hol_EXISTS_UNPAIR_THM : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : A → Set B), (∃ (x : A) (y : B), P x y) = ∃ (z : A × B), P z.1 z.2
+
+axiom hol_FORALL_PAIR_FUN_THM : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (P : Set (A → B × C)),
+    (∀ (f : A → B × C), P f) = ∀ (g : A → B) (h : A → C), P fun (a : A) ↦ (g a, h a)
+
+axiom hol_EXISTS_PAIR_FUN_THM : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (P : Set (A → B × C)),
+    (∃ (f : A → B × C), P f) = ∃ (g : A → B) (h : A → C), P fun (a : A) ↦ (g a, h a)
+
+axiom hol_FORALL_UNPAIR_FUN_THM : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (P : (A → B) → Set (A → C)),
+    (∀ (f : A → B) (g : A → C), P f g) = ∀ (h : A → B × C), P (Prod.fst ∘ h) (Prod.snd ∘ h)
+
+axiom hol_EXISTS_UNPAIR_FUN_THM : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (P : (A → B) → Set (A → C)),
+    (∃ (f : A → B) (g : A → C), P f g) = ∃ (h : A → B × C), P (Prod.fst ∘ h) (Prod.snd ∘ h)
+
+axiom hol_EXISTS_SWAP_FUN_THM : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (P : Set (A → B → C)),
+    (∃ (f : A → B → C), P f) = ∃ (f : B → A → C), P fun (a : A) (b : B) ↦ f b a
+
+axiom hol_FORALL_PAIRED_THM : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (P : A → Set B),
+    hol_FORALL (Classical.epsilon fun (f : Set (A × B)) ↦ ∀ (x : A) (y : B), f (x, y) = P x y) =
+      ∀ (x : A) (y : B), P x y
+
+axiom hol_EXISTS_PAIRED_THM : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : A → Set B),
+    Exists (Classical.epsilon fun (f : Set (A × B)) ↦ ∀ (x : A) (y : B), f (x, y) = P x y) = ∃ (x : A) (y : B), P x y
+
+axiom hol_FORALL_TRIPLED_THM : 
+  ∀ {A B C : Type} [inst : Nonempty A] [inst_1 : Nonempty B] [inst_2 : Nonempty C] (P : A → B → Set C),
+    hol_FORALL (Classical.epsilon fun (f : Set (A × B × C)) ↦ ∀ (x : A) (y : B) (z : C), f (x, y, z) = P x y z) =
+      ∀ (x : A) (y : B) (z : C), P x y z
+
+axiom hol_EXISTS_TRIPLED_THM : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (P : A → B → Set C),
+    Exists (Classical.epsilon fun (f : Set (A × B × C)) ↦ ∀ (x : A) (y : B) (z : C), f (x, y, z) = P x y z) =
+      ∃ (x : A) (y : B) (z : C), P x y z
+
+axiom hol_CHOICE_UNPAIR_THM : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (P : A → Set B),
+    Classical.epsilon (Classical.epsilon fun (f : Set (A × B)) ↦ ∀ (x : A) (y : B), f (x, y) = P x y) =
+      Classical.epsilon fun (p : A × B) ↦ P p.1 p.2
+
+axiom hol_CHOICE_PAIRED_THM : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (P : A → Set B) (Q : Set (A × B)),
+    ((∃ (x : A) (y : B), P x y) ∧ ∀ (x : A) (y : B), P x y → Q (x, y)) →
+      Q (Classical.epsilon (Classical.epsilon fun (f : Set (A × B)) ↦ ∀ (x : A) (y : B), f (x, y) = P x y))
+
+axiom hol_ONE_ONE : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B), Function.Injective f = ∀ (x1 x2 : A), f x1 = f x2 → x1 = x2
+
+axiom hol_ONTO : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B), (∀ (y : B), ∃ (x : A), y = f x) = ∀ (y : B), ∃ (x : A), y = f x
+
+axiom hol_INFINITY_AX : 
+  ∃ (f : ℕ → ℕ), Function.Injective f ∧ ¬∀ (y : ℕ), ∃ (x : ℕ), y = f x
+
+axiom hol_IND_SUC_0_EXISTS : 
+  ∃ (f : ℕ → ℕ) (z : ℕ), (∀ (x1 x2 : ℕ), (f x1 = f x2) = (x1 = x2)) ∧ ∀ (x : ℕ), ¬f x = z
+
+axiom hol_NUM_REP_RULES : 
+  NUM_REP IND_0 ∧ ∀ (i : ℕ), NUM_REP i → NUM_REP (IND_SUC i)
+
+axiom hol_NUM_REP_CASES : 
+  ∀ (a : ℕ), NUM_REP a = (a = IND_0 ∨ ∃ (i : ℕ), a = IND_SUC i ∧ NUM_REP i)
+
+axiom hol_NUM_REP_INDUCT : 
+  ∀ (NUM_REP' : Set ℕ),
+    (NUM_REP' IND_0 ∧ ∀ (i : ℕ), NUM_REP' i → NUM_REP' (IND_SUC i)) → ∀ (a : ℕ), NUM_REP a → NUM_REP' a
+
+axiom hol_ZERO_DEF : 
+  (0 : ℕ) = mk_num IND_0
+
+axiom hol_SUC_DEF : 
+  ∀ (n : ℕ), n + (1 : ℕ) = mk_num (IND_SUC (dest_num n))
+
+axiom hol_SUC_INJ : 
+  ∀ (m n : ℕ), (m + (1 : ℕ) = n + (1 : ℕ)) = (m = n)
+
+axiom hol_NOT_SUC : 
+  ∀ (n : ℕ), ¬n + (1 : ℕ) = (0 : ℕ)
+
+axiom hol_num_INDUCTION : 
+  ∀ (P : Set ℕ), (P (0 : ℕ) ∧ ∀ (n : ℕ), P n → P (n + (1 : ℕ))) → ∀ (n : ℕ), P n
+
+axiom hol_num_Axiom : 
+  ∀ {A : Type} [Nonempty A] (e : A) (f : A → ℕ → A),
+    ∃! fn : ℕ → A, fn (0 : ℕ) = e ∧ ∀ (n : ℕ), fn (n + (1 : ℕ)) = f (fn n) n
+
+axiom hol_num_CASES : 
+  ∀ (m : ℕ), m = (0 : ℕ) ∨ ∃ (n : ℕ), m = n + (1 : ℕ)
+
+axiom hol_PRE : 
+  (0 : ℕ) - (1 : ℕ) = (0 : ℕ) ∧ ∀ (n : ℕ), n + (1 : ℕ) - (1 : ℕ) = n
+
+axiom hol_ADD : 
+  (∀ (n : ℕ), (0 : ℕ) + n = n) ∧ ∀ (m n : ℕ), m + (1 : ℕ) + n = m + n + (1 : ℕ)
+
+axiom hol_ADD_0 : 
+  ∀ (m : ℕ), m + (0 : ℕ) = m
+
+axiom hol_ADD_SUC : 
+  ∀ (m n : ℕ), m + (n + (1 : ℕ)) = m + n + (1 : ℕ)
+
+axiom hol_ADD_CLAUSES : 
+  (∀ (n : ℕ), (0 : ℕ) + n = n) ∧
+    (∀ (m : ℕ), m + (0 : ℕ) = m) ∧
+      (∀ (m n : ℕ), m + (1 : ℕ) + n = m + n + (1 : ℕ)) ∧ ∀ (m n : ℕ), m + (n + (1 : ℕ)) = m + n + (1 : ℕ)
+
+axiom hol_ADD_SYM : 
+  ∀ (m n : ℕ), m + n = n + m
+
+axiom hol_ADD_ASSOC : 
+  ∀ (m n p : ℕ), m + (n + p) = m + n + p
+
+axiom hol_ADD_AC : 
+  ∀ (n m p : ℕ), m + n = n + m ∧ m + n + p = m + (n + p) ∧ m + (n + p) = n + (m + p)
+
+axiom hol_ADD_EQ_0 : 
+  ∀ (m n : ℕ), (m + n = (0 : ℕ)) = (m = (0 : ℕ) ∧ n = (0 : ℕ))
+
+axiom hol_EQ_ADD_LCANCEL : 
+  ∀ (m n p : ℕ), (m + n = m + p) = (n = p)
+
+axiom hol_EQ_ADD_RCANCEL : 
+  ∀ (m n p : ℕ), (m + p = n + p) = (m = n)
+
+axiom hol_EQ_ADD_LCANCEL_0 : 
+  ∀ (m n : ℕ), (m + n = m) = (n = (0 : ℕ))
+
+axiom hol_EQ_ADD_RCANCEL_0 : 
+  ∀ (m n : ℕ), (m + n = n) = (m = (0 : ℕ))
+
+axiom hol_BIT0 : 
+  ∀ (n : ℕ), n + n = n + n
+
+axiom hol_BIT1 : 
+  ∀ (n : ℕ), n + n + (1 : ℕ) = n + n + (1 : ℕ)
+
+axiom hol_BIT0_THM : 
+  ∀ (n : ℕ), n + n = n + n
+
+axiom hol_BIT1_THM : 
+  ∀ (n : ℕ), n + n + (1 : ℕ) = n + n + (1 : ℕ)
+
+axiom hol_ONE : 
+  (0 : ℕ) + (0 : ℕ) + (1 : ℕ) = (0 : ℕ) + (1 : ℕ)
+
+axiom hol_TWO : 
+  (0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = (0 : ℕ) + (0 : ℕ) + (1 : ℕ) + (1 : ℕ)
+
+axiom hol_ADD1 : 
+  ∀ (m : ℕ), m + (1 : ℕ) = m + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_MULT : 
+  (∀ (n : ℕ), (0 : ℕ) * n = (0 : ℕ)) ∧ ∀ (m n : ℕ), (m + (1 : ℕ)) * n = m * n + n
+
+axiom hol_MULT_0 : 
+  ∀ (m : ℕ), m * (0 : ℕ) = (0 : ℕ)
+
+axiom hol_MULT_SUC : 
+  ∀ (m n : ℕ), m * (n + (1 : ℕ)) = m + m * n
+
+axiom hol_MULT_CLAUSES : 
+  (∀ (n : ℕ), (0 : ℕ) * n = (0 : ℕ)) ∧
+    (∀ (m : ℕ), m * (0 : ℕ) = (0 : ℕ)) ∧
+      (∀ (n : ℕ), ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) * n = n) ∧
+        (∀ (m : ℕ), m * ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = m) ∧
+          (∀ (m n : ℕ), (m + (1 : ℕ)) * n = m * n + n) ∧ ∀ (m n : ℕ), m * (n + (1 : ℕ)) = m + m * n
+
+axiom hol_MULT_SYM : 
+  ∀ (m n : ℕ), m * n = n * m
+
+axiom hol_LEFT_ADD_DISTRIB : 
+  ∀ (m n p : ℕ), m * (n + p) = m * n + m * p
+
+axiom hol_RIGHT_ADD_DISTRIB : 
+  ∀ (m n p : ℕ), (m + n) * p = m * p + n * p
+
+axiom hol_MULT_ASSOC : 
+  ∀ (m n p : ℕ), m * (n * p) = m * n * p
+
+axiom hol_MULT_AC : 
+  ∀ (n m p : ℕ), m * n = n * m ∧ m * n * p = m * (n * p) ∧ m * (n * p) = n * (m * p)
+
+axiom hol_MULT_EQ_0 : 
+  ∀ (m n : ℕ), (m * n = (0 : ℕ)) = (m = (0 : ℕ) ∨ n = (0 : ℕ))
+
+axiom hol_EQ_MULT_LCANCEL : 
+  ∀ (m n p : ℕ), (m * n = m * p) = (m = (0 : ℕ) ∨ n = p)
+
+axiom hol_EQ_MULT_RCANCEL : 
+  ∀ (m n p : ℕ), (m * p = n * p) = (m = n ∨ p = (0 : ℕ))
+
+axiom hol_MULT_2 : 
+  ∀ (n : ℕ), ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * n = n + n
+
+axiom hol_MULT_EQ_1 : 
+  ∀ (m n : ℕ),
+    (m * n = (0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = (m = (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ∧ n = (0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_EXP : 
+  (∀ (m : ℕ), m ^ (0 : ℕ) = (0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ∧ ∀ (m n : ℕ), m ^ (n + (1 : ℕ)) = m * m ^ n
+
+axiom hol_EXP_EQ_0 : 
+  ∀ (m n : ℕ), (m ^ n = (0 : ℕ)) = (m = (0 : ℕ) ∧ ¬n = (0 : ℕ))
+
+axiom hol_EXP_EQ_1 : 
+  ∀ (x n : ℕ), (x ^ n = (0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = (x = (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ∨ n = (0 : ℕ))
+
+axiom hol_EXP_ZERO : 
+  ∀ (n : ℕ), (0 : ℕ) ^ n = if n = (0 : ℕ) then (0 : ℕ) + (0 : ℕ) + (1 : ℕ) else (0 : ℕ)
+
+axiom hol_EXP_ADD : 
+  ∀ (m n p : ℕ), m ^ (n + p) = m ^ n * m ^ p
+
+axiom hol_EXP_ONE : 
+  ∀ (n : ℕ), ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ^ n = (0 : ℕ) + (0 : ℕ) + (1 : ℕ)
+
+axiom hol_EXP_1 : 
+  ∀ (n : ℕ), n ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = n
+
+axiom hol_EXP_2 : 
+  ∀ (n : ℕ), n ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = n * n
+
+axiom hol_MULT_EXP : 
+  ∀ (p m n : ℕ), (m * n) ^ p = m ^ p * n ^ p
+
+axiom hol_EXP_MULT : 
+  ∀ (m n p : ℕ), m ^ (n * p) = (m ^ n) ^ p
+
+axiom hol_EXP_EXP : 
+  ∀ (x m n : ℕ), (x ^ m) ^ n = x ^ (m * n)
+
+axiom hol_LE : 
+  (∀ (m : ℕ), (m ≤ (0 : ℕ)) = (m = (0 : ℕ))) ∧ ∀ (m n : ℕ), (m ≤ n + (1 : ℕ)) = (m = n + (1 : ℕ) ∨ m ≤ n)
+
+axiom hol_LT : 
+  (∀ (m : ℕ), (m < (0 : ℕ)) = False) ∧ ∀ (m n : ℕ), (m < n + (1 : ℕ)) = (m = n ∨ m < n)
+
+axiom hol_GE : 
+  ∀ (n m : ℕ), (m ≥ n) = (n ≤ m)
+
+axiom hol_GT : 
+  ∀ (n m : ℕ), (m > n) = (n < m)
+
+axiom hol_MAX : 
+  ∀ (m n : ℕ), max m n = if m ≤ n then n else m
+
+axiom hol_MIN : 
+  ∀ (m n : ℕ), min m n = if m ≤ n then m else n
+
+axiom hol_LE_SUC_LT : 
+  ∀ (m n : ℕ), (m + (1 : ℕ) ≤ n) = (m < n)
+
+axiom hol_LT_SUC_LE : 
+  ∀ (m n : ℕ), (m < n + (1 : ℕ)) = (m ≤ n)
+
+axiom hol_LE_SUC : 
+  ∀ (m n : ℕ), (m + (1 : ℕ) ≤ n + (1 : ℕ)) = (m ≤ n)
+
+axiom hol_LT_SUC : 
+  ∀ (m n : ℕ), (m + (1 : ℕ) < n + (1 : ℕ)) = (m < n)
+
+axiom hol_LE_0 : 
+  ∀ (n : ℕ), (0 : ℕ) ≤ n
+
+axiom hol_LT_0 : 
+  ∀ (n : ℕ), (0 : ℕ) < n + (1 : ℕ)
+
+axiom hol_LE_REFL : 
+  ∀ (n : ℕ), n ≤ n
+
+axiom hol_LT_REFL : 
+  ∀ (n : ℕ), ¬n < n
+
+axiom hol_LT_IMP_NE : 
+  ∀ (m n : ℕ), m < n → ¬m = n
+
+axiom hol_LE_ANTISYM : 
+  ∀ (m n : ℕ), (m ≤ n ∧ n ≤ m) = (m = n)
+
+axiom hol_LT_ANTISYM : 
+  ∀ (m n : ℕ), ¬(m < n ∧ n < m)
+
+axiom hol_LET_ANTISYM : 
+  ∀ (m n : ℕ), ¬(m ≤ n ∧ n < m)
+
+axiom hol_LTE_ANTISYM : 
+  ∀ (m n : ℕ), ¬(m < n ∧ n ≤ m)
+
+axiom hol_LE_TRANS : 
+  ∀ (m n p : ℕ), m ≤ n ∧ n ≤ p → m ≤ p
+
+axiom hol_LT_TRANS : 
+  ∀ (m n p : ℕ), m < n ∧ n < p → m < p
+
+axiom hol_LET_TRANS : 
+  ∀ (m n p : ℕ), m ≤ n ∧ n < p → m < p
+
+axiom hol_LTE_TRANS : 
+  ∀ (m n p : ℕ), m < n ∧ n ≤ p → m < p
+
+axiom hol_LE_CASES : 
+  ∀ (m n : ℕ), m ≤ n ∨ n ≤ m
+
+axiom hol_LT_CASES : 
+  ∀ (m n : ℕ), m < n ∨ n < m ∨ m = n
+
+axiom hol_LET_CASES : 
+  ∀ (m n : ℕ), m ≤ n ∨ n < m
+
+axiom hol_LTE_CASES : 
+  ∀ (m n : ℕ), m < n ∨ n ≤ m
+
+axiom hol_LE_LT : 
+  ∀ (m n : ℕ), (m ≤ n) = (m < n ∨ m = n)
+
+axiom hol_LT_LE : 
+  ∀ (m n : ℕ), (m < n) = (m ≤ n ∧ ¬m = n)
+
+axiom hol_NOT_LE : 
+  ∀ (m n : ℕ), (¬m ≤ n) = (n < m)
+
+axiom hol_NOT_LT : 
+  ∀ (m n : ℕ), (¬m < n) = (n ≤ m)
+
+axiom hol_LT_IMP_LE : 
+  ∀ (m n : ℕ), m < n → m ≤ n
+
+axiom hol_EQ_IMP_LE : 
+  ∀ (m n : ℕ), m = n → m ≤ n
+
+axiom hol_LT_NZ : 
+  ∀ (n : ℕ), ((0 : ℕ) < n) = ¬n = (0 : ℕ)
+
+axiom hol_LE_1 : 
+  (∀ (n : ℕ), ¬n = (0 : ℕ) → (0 : ℕ) < n) ∧
+    (∀ (n : ℕ), ¬n = (0 : ℕ) → (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ≤ n) ∧
+      (∀ (n : ℕ), (0 : ℕ) < n → ¬n = (0 : ℕ)) ∧
+        (∀ (n : ℕ), (0 : ℕ) < n → (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ≤ n) ∧
+          (∀ (n : ℕ), (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ≤ n → (0 : ℕ) < n) ∧
+            ∀ (n : ℕ), (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ≤ n → ¬n = (0 : ℕ)
+
+axiom hol_LE_EXISTS : 
+  ∀ (m n : ℕ), (m ≤ n) = ∃ (d : ℕ), n = m + d
+
+axiom hol_LT_EXISTS : 
+  ∀ (m n : ℕ), (m < n) = ∃ (d : ℕ), n = m + (d + (1 : ℕ))
+
+axiom hol_LE_ADD : 
+  ∀ (m n : ℕ), m ≤ m + n
+
+axiom hol_LE_ADDR : 
+  ∀ (m n : ℕ), n ≤ m + n
+
+axiom hol_LT_ADD : 
+  ∀ (m n : ℕ), (m < m + n) = ((0 : ℕ) < n)
+
+axiom hol_LT_ADDR : 
+  ∀ (m n : ℕ), (n < m + n) = ((0 : ℕ) < m)
+
+axiom hol_LE_ADD_LCANCEL : 
+  ∀ (m n p : ℕ), (m + n ≤ m + p) = (n ≤ p)
+
+axiom hol_LE_ADD_RCANCEL : 
+  ∀ (m n p : ℕ), (m + p ≤ n + p) = (m ≤ n)
+
+axiom hol_LT_ADD_LCANCEL : 
+  ∀ (m n p : ℕ), (m + n < m + p) = (n < p)
+
+axiom hol_LT_ADD_RCANCEL : 
+  ∀ (m n p : ℕ), (m + p < n + p) = (m < n)
+
+axiom hol_LE_ADD2 : 
+  ∀ (m n p q : ℕ), m ≤ p ∧ n ≤ q → m + n ≤ p + q
+
+axiom hol_LET_ADD2 : 
+  ∀ (m n p q : ℕ), m ≤ p ∧ n < q → m + n < p + q
+
+axiom hol_LTE_ADD2 : 
+  ∀ (m n p q : ℕ), m < p ∧ n ≤ q → m + n < p + q
+
+axiom hol_LT_ADD2 : 
+  ∀ (m n p q : ℕ), m < p ∧ n < q → m + n < p + q
+
+axiom hol_LT_MULT : 
+  ∀ (m n : ℕ), ((0 : ℕ) < m * n) = ((0 : ℕ) < m ∧ (0 : ℕ) < n)
+
+axiom hol_LE_MULT2 : 
+  ∀ (m n p q : ℕ), m ≤ n ∧ p ≤ q → m * p ≤ n * q
+
+axiom hol_LT_LMULT : 
+  ∀ (m n p : ℕ), ¬m = (0 : ℕ) ∧ n < p → m * n < m * p
+
+axiom hol_LE_MULT_LCANCEL : 
+  ∀ (m n p : ℕ), (m * n ≤ m * p) = (m = (0 : ℕ) ∨ n ≤ p)
+
+axiom hol_LE_MULT_RCANCEL : 
+  ∀ (m n p : ℕ), (m * p ≤ n * p) = (m ≤ n ∨ p = (0 : ℕ))
+
+axiom hol_LT_MULT_LCANCEL : 
+  ∀ (m n p : ℕ), (m * n < m * p) = (¬m = (0 : ℕ) ∧ n < p)
+
+axiom hol_LT_MULT_RCANCEL : 
+  ∀ (m n p : ℕ), (m * p < n * p) = (m < n ∧ ¬p = (0 : ℕ))
+
+axiom hol_LT_MULT2 : 
+  ∀ (m n p q : ℕ), m < n ∧ p < q → m * p < n * q
+
+axiom hol_LE_SQUARE_REFL : 
+  ∀ (n : ℕ), n ≤ n * n
+
+axiom hol_LT_POW2_REFL : 
+  ∀ (n : ℕ), n < ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ^ n
+
+axiom hol_WLOG_LE : 
+  ∀ (P : ℕ → Set ℕ), ((∀ (m n : ℕ), P m n = P n m) ∧ ∀ (m n : ℕ), m ≤ n → P m n) → ∀ (m n : ℕ), P m n
+
+axiom hol_WLOG_LT : 
+  ∀ (P : ℕ → Set ℕ),
+    ((∀ (m : ℕ), P m m) ∧ (∀ (m n : ℕ), P m n = P n m) ∧ ∀ (m n : ℕ), m < n → P m n) → ∀ (m y : ℕ), P m y
+
+axiom hol_WLOG_LE_3 : 
+  ∀ (P : ℕ → ℕ → Set ℕ),
+    ((∀ (x y z : ℕ), P x y z → P y x z ∧ P x z y) ∧ ∀ (x y z : ℕ), x ≤ y ∧ y ≤ z → P x y z) → ∀ (x y z : ℕ), P x y z
+
+axiom hol_num_WF : 
+  ∀ (P : Set ℕ), (∀ (n : ℕ), (∀ m < n, P m) → P n) → ∀ (n : ℕ), P n
+
+axiom hol_num_WOP : 
+  ∀ (P : Set ℕ), (∃ (n : ℕ), P n) = ∃ (n : ℕ), P n ∧ ∀ m < n, ¬P m
+
+axiom hol_num_MAX : 
+  ∀ (P : Set ℕ), ((∃ (x : ℕ), P x) ∧ ∃ (M : ℕ), ∀ (x : ℕ), P x → x ≤ M) = ∃ (m : ℕ), P m ∧ ∀ (x : ℕ), P x → x ≤ m
+
+axiom hol_LE_INDUCT : 
+  ∀ (P : ℕ → Set ℕ), ((∀ (m : ℕ), P m m) ∧ ∀ (m n : ℕ), m ≤ n ∧ P m n → P m (n + (1 : ℕ))) → ∀ (m n : ℕ), m ≤ n → P m n
+
+axiom hol_num_INDUCTION_DOWN : 
+  ∀ (P : Set ℕ) (m : ℕ),
+    ((∀ (n : ℕ), m ≤ n → P n) ∧ ∀ (n : ℕ), n < m ∧ P (n + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) → P n) → ∀ (n : ℕ), P n
+
+axiom hol_EVEN : 
+  Even (0 : ℕ) = True ∧ ∀ (n : ℕ), Even (n + (1 : ℕ)) = ¬Even n
+
+axiom hol_ODD : 
+  Odd (0 : ℕ) = False ∧ ∀ (n : ℕ), Odd (n + (1 : ℕ)) = ¬Odd n
+
+axiom hol_NOT_EVEN : 
+  ∀ (n : ℕ), (¬Even n) = Odd n
+
+axiom hol_NOT_ODD : 
+  ∀ (n : ℕ), (¬Odd n) = Even n
+
+axiom hol_EVEN_OR_ODD : 
+  ∀ (n : ℕ), Even n ∨ Odd n
+
+axiom hol_EVEN_AND_ODD : 
+  ∀ (n : ℕ), ¬(Even n ∧ Odd n)
+
+axiom hol_EVEN_ADD : 
+  ∀ (m n : ℕ), Even (m + n) = (Even m = Even n)
+
+axiom hol_EVEN_MULT : 
+  ∀ (m n : ℕ), Even (m * n) = (Even m ∨ Even n)
+
+axiom hol_EVEN_EXP : 
+  ∀ (m n : ℕ), Even (m ^ n) = (Even m ∧ ¬n = (0 : ℕ))
+
+axiom hol_ODD_ADD : 
+  ∀ (m n : ℕ), Odd (m + n) = ¬Odd m = Odd n
+
+axiom hol_ODD_MULT : 
+  ∀ (m n : ℕ), Odd (m * n) = (Odd m ∧ Odd n)
+
+axiom hol_ODD_EXP : 
+  ∀ (m n : ℕ), Odd (m ^ n) = (Odd m ∨ n = (0 : ℕ))
+
+axiom hol_EVEN_DOUBLE : 
+  ∀ (n : ℕ), Even (((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * n)
+
+axiom hol_ODD_DOUBLE : 
+  ∀ (n : ℕ), Odd (((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * n + (1 : ℕ))
+
+axiom hol_EVEN_EXISTS_LEMMA : 
+  ∀ (n : ℕ),
+    (Even n → ∃ (m : ℕ), n = ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * m) ∧
+      (¬Even n → ∃ (m : ℕ), n = ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * m + (1 : ℕ))
+
+axiom hol_EVEN_EXISTS : 
+  ∀ (n : ℕ), Even n = ∃ (m : ℕ), n = ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * m
+
+axiom hol_ODD_EXISTS : 
+  ∀ (n : ℕ), Odd n = ∃ (m : ℕ), n = ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * m + (1 : ℕ)
+
+axiom hol_EVEN_ODD_DECOMPOSITION : 
+  ∀ (n : ℕ),
+    (∃ (k : ℕ) (m : ℕ), Odd m ∧ n = ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ^ k * m) =
+      ¬n = (0 : ℕ)
+
+axiom hol_SUB : 
+  (∀ (m : ℕ), m - (0 : ℕ) = m) ∧ ∀ (m n : ℕ), m - (n + (1 : ℕ)) = m - n - (1 : ℕ)
+
+axiom hol_SUB_0 : 
+  ∀ (m : ℕ), (0 : ℕ) - m = (0 : ℕ) ∧ m - (0 : ℕ) = m
+
+axiom hol_SUB_PRESUC : 
+  ∀ (m n : ℕ), m + (1 : ℕ) - n - (1 : ℕ) = m - n
+
+axiom hol_SUB_SUC : 
+  ∀ (m n : ℕ), m + (1 : ℕ) - (n + (1 : ℕ)) = m - n
+
+axiom hol_SUB_REFL : 
+  ∀ (n : ℕ), n - n = (0 : ℕ)
+
+axiom hol_ADD_SUB : 
+  ∀ (m n : ℕ), m + n - n = m
+
+axiom hol_ADD_SUB2 : 
+  ∀ (m n : ℕ), m + n - m = n
+
+axiom hol_SUB_EQ_0 : 
+  ∀ (m n : ℕ), (m - n = (0 : ℕ)) = (m ≤ n)
+
+axiom hol_ADD_SUBR2 : 
+  ∀ (m n : ℕ), m - (m + n) = (0 : ℕ)
+
+axiom hol_ADD_SUBR : 
+  ∀ (m n : ℕ), n - (m + n) = (0 : ℕ)
+
+axiom hol_SUB_ADD : 
+  ∀ (m n : ℕ), n ≤ m → m - n + n = m
+
+axiom hol_SUB_ADD_LCANCEL : 
+  ∀ (m n p : ℕ), m + n - (m + p) = n - p
+
+axiom hol_SUB_ADD_RCANCEL : 
+  ∀ (m n p : ℕ), m + p - (n + p) = m - n
+
+axiom hol_LEFT_SUB_DISTRIB : 
+  ∀ (m n p : ℕ), m * (n - p) = m * n - m * p
+
+axiom hol_RIGHT_SUB_DISTRIB : 
+  ∀ (m n p : ℕ), (m - n) * p = m * p - n * p
+
+axiom hol_SUC_SUB1 : 
+  ∀ (n : ℕ), n + (1 : ℕ) - ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = n
+
+axiom hol_EVEN_SUB : 
+  ∀ (m n : ℕ), Even (m - n) = (m ≤ n ∨ Even m = Even n)
+
+axiom hol_ODD_SUB : 
+  ∀ (m n : ℕ), Odd (m - n) = (n < m ∧ ¬Odd m = Odd n)
+
+axiom hol_FACT : 
+  Nat.factorial (0 : ℕ) = (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ∧ ∀ (n : ℕ), (n + (1 : ℕ)).factorial = (n + (1 : ℕ)) * n.factorial
+
+axiom hol_FACT_LT : 
+  ∀ (n : ℕ), (0 : ℕ) < n.factorial
+
+axiom hol_FACT_LE : 
+  ∀ (n : ℕ), (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ≤ n.factorial
+
+axiom hol_FACT_NZ : 
+  ∀ (n : ℕ), ¬n.factorial = (0 : ℕ)
+
+axiom hol_FACT_MONO : 
+  ∀ (m n : ℕ), m ≤ n → m.factorial ≤ n.factorial
+
+axiom hol_EXP_LT_0 : 
+  ∀ (n x : ℕ), ((0 : ℕ) < x ^ n) = (¬x = (0 : ℕ) ∨ n = (0 : ℕ))
+
+axiom hol_LT_EXP : 
+  ∀ (x m n : ℕ),
+    (x ^ m < x ^ n) =
+      ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ≤ x ∧ m < n ∨
+        x = (0 : ℕ) ∧ ¬m = (0 : ℕ) ∧ n = (0 : ℕ))
+
+axiom hol_LE_EXP : 
+  ∀ (x m n : ℕ),
+    (x ^ m ≤ x ^ n) = if x = (0 : ℕ) then m = (0 : ℕ) → n = (0 : ℕ) else x = (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ∨ m ≤ n
+
+axiom hol_EQ_EXP : 
+  ∀ (x m n : ℕ),
+    (x ^ m = x ^ n) = if x = (0 : ℕ) then (m = (0 : ℕ)) = (n = (0 : ℕ)) else x = (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ∨ m = n
+
+axiom hol_EXP_MONO_LE_IMP : 
+  ∀ (x y n : ℕ), x ≤ y → x ^ n ≤ y ^ n
+
+axiom hol_EXP_MONO_LT_IMP : 
+  ∀ (x y n : ℕ), x < y ∧ ¬n = (0 : ℕ) → x ^ n < y ^ n
+
+axiom hol_EXP_MONO_LE : 
+  ∀ (x y n : ℕ), (x ^ n ≤ y ^ n) = (x ≤ y ∨ n = (0 : ℕ))
+
+axiom hol_EXP_MONO_LT : 
+  ∀ (x y n : ℕ), (x ^ n < y ^ n) = (x < y ∧ ¬n = (0 : ℕ))
+
+axiom hol_EXP_MONO_EQ : 
+  ∀ (x y n : ℕ), (x ^ n = y ^ n) = (x = y ∨ n = (0 : ℕ))
+
+axiom hol_DIVMOD_EXIST : 
+  ∀ (m n : ℕ), ¬n = (0 : ℕ) → ∃ (q : ℕ) (r : ℕ), m = q * n + r ∧ r < n
+
+axiom hol_DIVMOD_EXIST_0 : 
+  ∀ (m n : ℕ), ∃ (q : ℕ) (r : ℕ), if n = (0 : ℕ) then q = (0 : ℕ) ∧ r = m else m = q * n + r ∧ r < n
+
+axiom hol_DIVISION : 
+  ∀ (m n : ℕ), ¬n = (0 : ℕ) → m = m / n * n + m % n ∧ m % n < n
+
+axiom hol_DIV_ZERO : 
+  ∀ (n : ℕ), n / (0 : ℕ) = (0 : ℕ)
+
+axiom hol_MOD_ZERO : 
+  ∀ (n : ℕ), n % (0 : ℕ) = n
+
+axiom hol_DIVISION_SIMP : 
+  (∀ (m n : ℕ), m / n * n + m % n = m) ∧ ∀ (m n : ℕ), n * (m / n) + m % n = m
+
+axiom hol_EQ_DIVMOD : 
+  ∀ (p m n : ℕ), (m / p = n / p ∧ m % p = n % p) = (m = n)
+
+axiom hol_MOD_LT_EQ : 
+  ∀ (m n : ℕ), (m % n < n) = ¬n = (0 : ℕ)
+
+axiom hol_MOD_LT_EQ_LT : 
+  ∀ (m n : ℕ), (m % n < n) = ((0 : ℕ) < n)
+
+axiom hol_DIVMOD_UNIQ_LEMMA : 
+  ∀ (m n q1 r1 q2 r2 : ℕ), (m = q1 * n + r1 ∧ r1 < n) ∧ m = q2 * n + r2 ∧ r2 < n → q1 = q2 ∧ r1 = r2
+
+axiom hol_DIVMOD_UNIQ : 
+  ∀ (m n q r : ℕ), m = q * n + r ∧ r < n → m / n = q ∧ m % n = r
+
+axiom hol_MOD_UNIQ : 
+  ∀ (m n q r : ℕ), m = q * n + r ∧ r < n → m % n = r
+
+axiom hol_DIV_UNIQ : 
+  ∀ (m n q r : ℕ), m = q * n + r ∧ r < n → m / n = q
+
+axiom hol_MOD_0 : 
+  ∀ (n : ℕ), (0 : ℕ) % n = (0 : ℕ)
+
+axiom hol_DIV_0 : 
+  ∀ (n : ℕ), (0 : ℕ) / n = (0 : ℕ)
+
+axiom hol_MOD_MULT : 
+  ∀ (m n : ℕ), m * n % m = (0 : ℕ)
+
+axiom hol_DIV_MULT : 
+  ∀ (m n : ℕ), ¬m = (0 : ℕ) → m * n / m = n
+
+axiom hol_MOD_LT : 
+  ∀ (m n : ℕ), m < n → m % n = m
+
+axiom hol_MOD_EQ_SELF : 
+  ∀ (m n : ℕ), (m % n = m) = (n = (0 : ℕ) ∨ m < n)
+
+axiom hol_MOD_CASES : 
+  ∀ (n p : ℕ),
+    n < ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * p → n % p = if n < p then n else n - p
+
+axiom hol_MOD_ADD_CASES : 
+  ∀ (m n p : ℕ), m < p ∧ n < p → (m + n) % p = if m + n < p then m + n else m + n - p
+
+axiom hol_MOD_EQ : 
+  ∀ (m n p q : ℕ), m = n + q * p → m % p = n % p
+
+axiom hol_DIV_LE : 
+  ∀ (m n : ℕ), m / n ≤ m
+
+axiom hol_DIV_MUL_LE : 
+  ∀ (m n : ℕ), n * (m / n) ≤ m
+
+axiom hol_MOD_LE_TWICE : 
+  ∀ (m n : ℕ), (0 : ℕ) < m ∧ m ≤ n → ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * (n % m) ≤ n
+
+axiom hol_MOD_1 : 
+  ∀ (n : ℕ), n % ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = (0 : ℕ)
+
+axiom hol_DIV_1 : 
+  ∀ (n : ℕ), n / ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = n
+
+axiom hol_DIV_LT : 
+  ∀ (m n : ℕ), m < n → m / n = (0 : ℕ)
+
+axiom hol_MOD_MOD : 
+  ∀ (m n p : ℕ), m % (n * p) % n = m % n
+
+axiom hol_MOD_MOD_REFL : 
+  ∀ (m n : ℕ), m % n % n = m % n
+
+axiom hol_MOD_MOD_LE : 
+  ∀ (m n p : ℕ), ¬n = (0 : ℕ) ∧ n ≤ p → m % n % p = m % n
+
+axiom hol_MOD_EVEN_2 : 
+  ∀ (m n : ℕ),
+    Even n →
+      m % n % ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) =
+        m % ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))
+
+axiom hol_DIV_MULT2 : 
+  ∀ (m n p : ℕ), ¬m = (0 : ℕ) → m * n / (m * p) = n / p
+
+axiom hol_MOD_MULT2 : 
+  ∀ (m n p : ℕ), m * n % (m * p) = m * (n % p)
+
+axiom hol_MOD_EXISTS : 
+  ∀ (m n : ℕ), (∃ (q : ℕ), m = n * q) = if n = (0 : ℕ) then m = (0 : ℕ) else m % n = (0 : ℕ)
+
+axiom hol_LE_RDIV_EQ : 
+  ∀ (a b n : ℕ), ¬a = (0 : ℕ) → (n ≤ b / a) = (a * n ≤ b)
+
+axiom hol_RDIV_LT_EQ : 
+  ∀ (a b n : ℕ), ¬a = (0 : ℕ) → (b / a < n) = (b < a * n)
+
+axiom hol_LE_LDIV_EQ : 
+  ∀ (a b n : ℕ), ¬a = (0 : ℕ) → (b / a ≤ n) = (b < a * (n + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))))
+
+axiom hol_LDIV_LT_EQ : 
+  ∀ (a b n : ℕ), ¬a = (0 : ℕ) → (n < b / a) = (a * (n + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ≤ b)
+
+axiom hol_LE_LDIV : 
+  ∀ (a b n : ℕ), ¬a = (0 : ℕ) ∧ b ≤ a * n → b / a ≤ n
+
+axiom hol_DIV_MONO : 
+  ∀ (m n p : ℕ), m ≤ n → m / p ≤ n / p
+
+axiom hol_DIV_MONO_LT : 
+  ∀ (m n p : ℕ), ¬p = (0 : ℕ) ∧ m + p ≤ n → m / p < n / p
+
+axiom hol_DIV_EQ_0 : 
+  ∀ (m n : ℕ), ¬n = (0 : ℕ) → (m / n = (0 : ℕ)) = (m < n)
+
+axiom hol_MOD_DIV_EQ_0 : 
+  ∀ (m n : ℕ), ¬n = (0 : ℕ) → m % n / n = (0 : ℕ)
+
+axiom hol_MOD_EQ_0 : 
+  ∀ (m n : ℕ), (m % n = (0 : ℕ)) = ∃ (q : ℕ), m = q * n
+
+axiom hol_DIV_EQ_SELF : 
+  ∀ (m n : ℕ), (m / n = m) = (m = (0 : ℕ) ∨ n = (0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_MOD_REFL : 
+  ∀ (n : ℕ), n % n = (0 : ℕ)
+
+axiom hol_EVEN_MOD : 
+  ∀ (n : ℕ), Even n = (n % ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = (0 : ℕ))
+
+axiom hol_ODD_MOD : 
+  ∀ (n : ℕ), Odd n = (n % ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = (0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_MOD_2_CASES : 
+  ∀ (n : ℕ),
+    n % ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) =
+      if Even n then (0 : ℕ) else (0 : ℕ) + (0 : ℕ) + (1 : ℕ)
+
+axiom hol_EVEN_MOD_EVEN : 
+  ∀ (m n : ℕ), Even n → Even (m % n) = Even m
+
+axiom hol_ODD_MOD_EVEN : 
+  ∀ (m n : ℕ), Even n → Odd (m % n) = Odd m
+
+axiom hol_HALF_DOUBLE : 
+  (∀ (n : ℕ),
+      ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * n /
+          ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) =
+        n) ∧
+    ∀ (n : ℕ),
+      n * ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) /
+          ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) =
+        n
+
+axiom hol_DOUBLE_HALF : 
+  (∀ (n : ℕ),
+      Even n →
+        ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) *
+            (n / ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))) =
+          n) ∧
+    ∀ (n : ℕ),
+      Even n →
+        n / ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) *
+            ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) =
+          n
+
+axiom hol_MOD_MULT_RMOD : 
+  ∀ (m n p : ℕ), m * (p % n) % n = m * p % n
+
+axiom hol_MOD_MULT_LMOD : 
+  ∀ (m n p : ℕ), m % n * p % n = m * p % n
+
+axiom hol_MOD_MULT_MOD2 : 
+  ∀ (m n p : ℕ), m % n * (p % n) % n = m * p % n
+
+axiom hol_MOD_EXP_MOD : 
+  ∀ (m n p : ℕ), (m % n) ^ p % n = m ^ p % n
+
+axiom hol_MOD_MULT_ADD : 
+  (∀ (m n p : ℕ), (m * n + p) % n = p % n) ∧
+    (∀ (m n p : ℕ), (n * m + p) % n = p % n) ∧
+      (∀ (m n p : ℕ), (p + m * n) % n = p % n) ∧ ∀ (m n p : ℕ), (p + n * m) % n = p % n
+
+axiom hol_DIV_MULT_ADD : 
+  (∀ (a b n : ℕ), ¬n = (0 : ℕ) → (a * n + b) / n = a + b / n) ∧
+    (∀ (a b n : ℕ), ¬n = (0 : ℕ) → (n * a + b) / n = a + b / n) ∧
+      (∀ (a b n : ℕ), ¬n = (0 : ℕ) → (b + a * n) / n = b / n + a) ∧
+        ∀ (a b n : ℕ), ¬n = (0 : ℕ) → (b + n * a) / n = b / n + a
+
+axiom hol_MOD_ADD_MOD : 
+  ∀ (a b n : ℕ), (a % n + b % n) % n = (a + b) % n
+
+axiom hol_DIV_ADD_MOD : 
+  ∀ (a b n : ℕ), ¬n = (0 : ℕ) → ((a + b) % n = a % n + b % n) = ((a + b) / n = a / n + b / n)
+
+axiom hol_MOD_ADD_EQ_EQ : 
+  ∀ (n x y : ℕ), ((x + y) % n = x % n + y % n) = (n = (0 : ℕ) ∨ x % n + y % n < n)
+
+axiom hol_DIV_ADD_EQ_EQ : 
+  ∀ (n x y : ℕ), ((x + y) / n = x / n + y / n) = (n = (0 : ℕ) ∨ x % n + y % n < n)
+
+axiom hol_DIV_ADD_EQ : 
+  ∀ (n x y : ℕ), x % n + y % n < n → (x + y) / n = x / n + y / n
+
+axiom hol_MOD_ADD_EQ : 
+  ∀ (n x y : ℕ), x % n + y % n < n → (x + y) % n = x % n + y % n
+
+axiom hol_DIV_REFL : 
+  ∀ (n : ℕ), ¬n = (0 : ℕ) → n / n = (0 : ℕ) + (0 : ℕ) + (1 : ℕ)
+
+axiom hol_MOD_LE : 
+  ∀ (m n : ℕ), m % n ≤ m
+
+axiom hol_DIV_MONO2 : 
+  ∀ (m n p : ℕ), ¬p = (0 : ℕ) ∧ p ≤ m → n / m ≤ n / p
+
+axiom hol_DIV_LE_EXCLUSION : 
+  ∀ (a b c d : ℕ), ¬b = (0 : ℕ) ∧ b * c < (a + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * d → c / d ≤ a / b
+
+axiom hol_DIV_EQ_EXCLUSION : 
+  ∀ (a b c d : ℕ),
+    b * c < (a + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * d ∧ a * d < (c + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * b → a / b = c / d
+
+axiom hol_MULT_DIV_LE : 
+  ∀ (m n p : ℕ), m * (n / p) ≤ m * n / p
+
+axiom hol_DIV_DIV : 
+  ∀ (m n p : ℕ), m / n / p = m / (n * p)
+
+axiom hol_DIV_MOD : 
+  ∀ (m n p : ℕ), m / n % p = m % (n * p) / n
+
+axiom hol_MOD_MULT_MOD : 
+  ∀ (m n p : ℕ), m % (n * p) = n * (m / n % p) + m % n
+
+axiom hol_MOD_MOD_EXP_MIN : 
+  ∀ (x p m n : ℕ), x % p ^ m % p ^ n = x % p ^ min m n
+
+axiom hol_MOD_EXP : 
+  ∀ (m n p : ℕ), ¬m = (0 : ℕ) → m ^ n % m ^ p = if p ≤ n ∨ m = (0 : ℕ) + (0 : ℕ) + (1 : ℕ) then (0 : ℕ) else m ^ n
+
+axiom hol_DIV_EXP : 
+  ∀ (m n p : ℕ),
+    ¬m = (0 : ℕ) →
+      m ^ n / m ^ p =
+        if p ≤ n then m ^ (n - p) else if m = (0 : ℕ) + (0 : ℕ) + (1 : ℕ) then (0 : ℕ) + (0 : ℕ) + (1 : ℕ) else (0 : ℕ)
+
+axiom hol_FORALL_LT_MOD_THM : 
+  ∀ (P : Set ℕ) (n : ℕ), (∀ a < n, P a) = (n = (0 : ℕ) ∨ ∀ (a : ℕ), P (a % n))
+
+axiom hol_FORALL_MOD_THM : 
+  ∀ (P : Set ℕ) (n : ℕ), ¬n = (0 : ℕ) → (∀ (a : ℕ), P (a % n)) = ∀ a < n, P a
+
+axiom hol_EXISTS_LT_MOD_THM : 
+  ∀ (P : Set ℕ) (n : ℕ), (∃ a < n, P a) = (¬n = (0 : ℕ) ∧ ∃ (a : ℕ), P (a % n))
+
+axiom hol_EXISTS_MOD_THM : 
+  ∀ (P : Set ℕ) (n : ℕ), ¬n = (0 : ℕ) → (∃ (a : ℕ), P (a % n)) = ∃ a < n, P a
+
+axiom hol_PRE_ELIM_THM : 
+  ∀ (n : ℕ) (P : Set ℕ), P (n - (1 : ℕ)) = ∀ (m : ℕ), n = m + (1 : ℕ) ∨ m = (0 : ℕ) ∧ n = (0 : ℕ) → P m
+
+axiom hol_SUB_ELIM_THM : 
+  ∀ (a b : ℕ) (P : Set ℕ), P (a - b) = ∀ (d : ℕ), a = b + d ∨ a < b ∧ d = (0 : ℕ) → P d
+
+axiom hol_DIVMOD_ELIM_THM : 
+  ∀ (m n : ℕ) (P : ℕ → Set ℕ),
+    P (m / n) (m % n) = ∀ (q r : ℕ), n = (0 : ℕ) ∧ q = (0 : ℕ) ∧ r = m ∨ m = q * n + r ∧ r < n → P q r
+
+axiom hol_minimal : 
+  ∀ (P : Set ℕ),
+    (Classical.epsilon fun (n : ℕ) ↦ P n ∧ ∀ m < n, ¬P m) = Classical.epsilon fun (n : ℕ) ↦ P n ∧ ∀ m < n, ¬P m
+
+axiom hol_MINIMAL : 
+  ∀ (P : Set ℕ),
+    (∃ (n : ℕ), P n) =
+      (P (Classical.epsilon fun (n : ℕ) ↦ P n ∧ ∀ m < n, ¬P m) ∧
+        ∀ m < Classical.epsilon fun (n : ℕ) ↦ P n ∧ ∀ m < n, ¬P m, ¬P m)
+
+axiom hol_MINIMAL_UNIQUE : 
+  ∀ (P : Set ℕ) (n : ℕ), (P n ∧ ∀ m < n, ¬P m) → (Classical.epsilon fun (n : ℕ) ↦ P n ∧ ∀ m < n, ¬P m) = n
+
+axiom hol_LE_MINIMAL : 
+  ∀ (P : Set ℕ) (n : ℕ),
+    (∃ (r : ℕ), P r) → (n ≤ Classical.epsilon fun (n : ℕ) ↦ P n ∧ ∀ m < n, ¬P m) = ∀ (i : ℕ), P i → n ≤ i
+
+axiom hol_MINIMAL_LE : 
+  ∀ (P : Set ℕ) (n : ℕ), (∃ (r : ℕ), P r) → ((Classical.epsilon fun (n : ℕ) ↦ P n ∧ ∀ m < n, ¬P m) ≤ n) = ∃ i ≤ n, P i
+
+axiom hol_MINIMAL_UBOUND : 
+  ∀ (P : Set ℕ) (n : ℕ), P n → (Classical.epsilon fun (n : ℕ) ↦ P n ∧ ∀ m < n, ¬P m) ≤ n
+
+axiom hol_MINIMAL_LBOUND : 
+  ∀ (P : Set ℕ) (n : ℕ), ((∃ (r : ℕ), P r) ∧ ∀ m < n, ¬P m) → n ≤ Classical.epsilon fun (n : ℕ) ↦ P n ∧ ∀ m < n, ¬P m
+
+axiom hol_MINIMAL_MONO : 
+  ∀ (P Q : Set ℕ),
+    ((∃ (n : ℕ), P n) ∧ ∀ (n : ℕ), P n → Q n) →
+      (Classical.epsilon fun (n : ℕ) ↦ Q n ∧ ∀ m < n, ¬Q m) ≤ Classical.epsilon fun (n : ℕ) ↦ P n ∧ ∀ m < n, ¬P m
+
+axiom hol_TRANSITIVE_STEPWISE_LT_EQ : 
+  ∀ (R' : ℕ → Set ℕ),
+    (∀ (x y z : ℕ), R' x y ∧ R' y z → R' x z) → (∀ (m n : ℕ), m < n → R' m n) = ∀ (n : ℕ), R' n (n + (1 : ℕ))
+
+axiom hol_TRANSITIVE_STEPWISE_LT : 
+  ∀ (R' : ℕ → Set ℕ),
+    ((∀ (x y z : ℕ), R' x y ∧ R' y z → R' x z) ∧ ∀ (n : ℕ), R' n (n + (1 : ℕ))) → ∀ (m n : ℕ), m < n → R' m n
+
+axiom hol_TRANSITIVE_STEPWISE_LE_EQ : 
+  ∀ (R' : ℕ → Set ℕ),
+    ((∀ (x : ℕ), R' x x) ∧ ∀ (x y z : ℕ), R' x y ∧ R' y z → R' x z) →
+      (∀ (m n : ℕ), m ≤ n → R' m n) = ∀ (n : ℕ), R' n (n + (1 : ℕ))
+
+axiom hol_TRANSITIVE_STEPWISE_LE : 
+  ∀ (R' : ℕ → Set ℕ),
+    ((∀ (x : ℕ), R' x x) ∧ (∀ (x y z : ℕ), R' x y ∧ R' y z → R' x z) ∧ ∀ (n : ℕ), R' n (n + (1 : ℕ))) →
+      ∀ (m n : ℕ), m ≤ n → R' m n
+
+axiom hol_DEPENDENT_CHOICE_FIXED : 
+  ∀ {A : Type} [Nonempty A] (P : ℕ → Set A) (R' : ℕ → A → Set A) (a : A),
+    (P (0 : ℕ) a ∧ ∀ (n : ℕ) (x : A), P n x → ∃ (y : A), P (n + (1 : ℕ)) y ∧ R' n x y) →
+      ∃ (f : ℕ → A), f (0 : ℕ) = a ∧ (∀ (n : ℕ), P n (f n)) ∧ ∀ (n : ℕ), R' n (f n) (f (n + (1 : ℕ)))
+
+axiom hol_DEPENDENT_CHOICE : 
+  ∀ {A : Type} [Nonempty A] (P : ℕ → Set A) (R' : ℕ → A → Set A),
+    ((∃ (a : A), P (0 : ℕ) a) ∧ ∀ (n : ℕ) (x : A), P n x → ∃ (y : A), P (n + (1 : ℕ)) y ∧ R' n x y) →
+      ∃ (f : ℕ → A), (∀ (n : ℕ), P n (f n)) ∧ ∀ (n : ℕ), R' n (f n) (f (n + (1 : ℕ)))
+
+axiom hol_WF : 
+  ∀ {A : Type} [Nonempty A] (lt2 : A → Set A),
+    WellFounded lt2 = ∀ (P : Set A), (∃ (x : A), P x) → ∃ (x : A), P x ∧ ∀ (y : A), lt2 y x → ¬P y
+
+axiom hol_WF_EQ : 
+  ∀ {A : Type} [Nonempty A] (lt2 : A → Set A),
+    WellFounded lt2 = ∀ (P : Set A), (∃ (x : A), P x) = ∃ (x : A), P x ∧ ∀ (y : A), lt2 y x → ¬P y
+
+axiom hol_WF_IND : 
+  ∀ {A : Type} [Nonempty A] (lt2 : A → Set A),
+    WellFounded lt2 = ∀ (P : Set A), (∀ (x : A), (∀ (y : A), lt2 y x → P y) → P x) → ∀ (x : A), P x
+
+axiom hol_WF_DCHAIN : 
+  ∀ {A : Type} [Nonempty A] (lt2 : A → Set A), WellFounded lt2 = ¬∃ (s : ℕ → A), ∀ (n : ℕ), lt2 (s (n + (1 : ℕ))) (s n)
+
+axiom hol_WF_DHAIN_TRANSITIVE : 
+  ∀ {A : Type} [Nonempty A] (lt2 : A → Set A),
+    (∀ (x y z : A), lt2 x y ∧ lt2 y z → lt2 x z) →
+      WellFounded lt2 = ¬∃ (s : ℕ → A), ∀ (i j : ℕ), i < j → lt2 (s j) (s i)
+
+axiom hol_WF_UREC : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (lt2 : A → Set A),
+    WellFounded lt2 →
+      ∀ (H : (A → B) → A → B),
+        (∀ (f g : A → B) (x : A), (∀ (z : A), lt2 z x → f z = g z) → H f x = H g x) →
+          ∀ (f g : A → B), ((∀ (x : A), f x = H f x) ∧ ∀ (x : A), g x = H g x) → f = g
+
+axiom hol_WF_UREC_WF : 
+  ∀ {A : Type} [Nonempty A] (lt2 : A → Set A),
+    (∀ (H : Set A → Set A),
+        (∀ (f g : Set A) (x : A), (∀ (z : A), lt2 z x → f z = g z) → H f x = H g x) →
+          ∀ (f g : Set A), ((∀ (x : A), f x = H f x) ∧ ∀ (x : A), g x = H g x) → f = g) →
+      WellFounded lt2
+
+axiom hol_WF_REC_INVARIANT : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (lt2 : A → Set A),
+    WellFounded lt2 →
+      ∀ (H : (A → B) → A → B) (S' : A → Set B),
+        (∀ (f g : A → B) (x : A), (∀ (z : A), lt2 z x → f z = g z ∧ S' z (f z)) → H f x = H g x ∧ S' x (H f x)) →
+          ∃ (f : A → B), ∀ (x : A), f x = H f x
+
+axiom hol_WF_REC : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (lt2 : A → Set A),
+    WellFounded lt2 →
+      ∀ (H : (A → B) → A → B),
+        (∀ (f g : A → B) (x : A), (∀ (z : A), lt2 z x → f z = g z) → H f x = H g x) →
+          ∃ (f : A → B), ∀ (x : A), f x = H f x
+
+axiom hol_WF_REC_WF : 
+  ∀ {A : Type} [Nonempty A] (lt2 : A → Set A),
+    (∀ (H : (A → ℕ) → A → ℕ),
+        (∀ (f g : A → ℕ) (x : A), (∀ (z : A), lt2 z x → f z = g z) → H f x = H g x) →
+          ∃ (f : A → ℕ), ∀ (x : A), f x = H f x) →
+      WellFounded lt2
+
+axiom hol_WF_EREC : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (lt2 : A → Set A),
+    WellFounded lt2 →
+      ∀ (H : (A → B) → A → B),
+        (∀ (f g : A → B) (x : A), (∀ (z : A), lt2 z x → f z = g z) → H f x = H g x) →
+          ∃! f : A → B, ∀ (x : A), f x = H f x
+
+axiom hol_WF_REC_EXISTS : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (lt2 : A → Set A),
+    WellFounded lt2 →
+      ∀ (P : (A → B) → A → Set B),
+        ((∀ (f g : A → B) (x : A) (y : B), (∀ (z : A), lt2 z x → f z = g z) → P f x y = P g x y) ∧
+            ∀ (f : A → B) (x : A), (∀ (z : A), lt2 z x → P f z (f z)) → ∃ (y : B), P f x y) →
+          ∃ (f : A → B), ∀ (x : A), P f x (f x)
+
+axiom hol_WF_SUBSET : 
+  ∀ {A : Type} [Nonempty A] (lt2 lt3 : A → Set A), (∀ (x y : A), lt2 x y → lt3 x y) ∧ WellFounded lt3 → WellFounded lt2
+
+axiom hol_WF_RESTRICT : 
+  ∀ {A : Type} [Nonempty A] (lt2 : A → Set A) (P : Set A),
+    WellFounded lt2 → WellFounded fun (x y : A) ↦ P x ∧ P y ∧ lt2 x y
+
+axiom hol_WF_MEASURE_GEN : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (lt2 : B → Set B) (m : A → B),
+    WellFounded lt2 → WellFounded fun (x x' : A) ↦ lt2 (m x) (m x')
+
+axiom hol_WF_LEX_DEPENDENT : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (R' : A → Set A) (S' : A → B → Set B),
+    (WellFounded R' ∧ ∀ (a : A), WellFounded (S' a)) →
+      WellFounded
+        (Classical.epsilon fun (f : A × B → Set (A × B)) ↦
+          ∀ (r1 : A) (s1 : B),
+            f (r1, s1) =
+              Classical.epsilon fun (f' : Set (A × B)) ↦
+                ∀ (r2 : A) (s2 : B), f' (r2, s2) = (R' r1 r2 ∨ r1 = r2 ∧ S' r1 s1 s2))
+
+axiom hol_WF_LEX : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (R' : A → Set A) (S' : B → Set B),
+    WellFounded R' ∧ WellFounded S' →
+      WellFounded
+        (Classical.epsilon fun (f : A × B → Set (A × B)) ↦
+          ∀ (r1 : A) (s1 : B),
+            f (r1, s1) =
+              Classical.epsilon fun (f' : Set (A × B)) ↦
+                ∀ (r2 : A) (s2 : B), f' (r2, s2) = (R' r1 r2 ∨ r1 = r2 ∧ S' s1 s2))
+
+axiom hol_WF_POINTWISE : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (lt2 : A → Set A) (lt3 : B → Set B),
+    WellFounded lt2 ∧ WellFounded lt3 →
+      WellFounded
+        (Classical.epsilon fun (f : A × B → Set (A × B)) ↦
+          ∀ (x1 : A) (y1 : B),
+            f (x1, y1) =
+              Classical.epsilon fun (f' : Set (A × B)) ↦ ∀ (x2 : A) (y2 : B), f' (x2, y2) = (lt2 x1 x2 ∧ lt3 y1 y2))
+
+axiom hol_WF_num : 
+  WellFounded fun (x1 x2 : ℕ) ↦ x1 < x2
+
+axiom hol_WF_REC_num : 
+  ∀ {A : Type} [Nonempty A] (H : (ℕ → A) → ℕ → A),
+    (∀ (f g : ℕ → A) (n : ℕ), (∀ m < n, f m = g m) → H f n = H g n) → ∃ (f : ℕ → A), ∀ (n : ℕ), f n = H f n
+
+axiom hol_MEASURE : 
+  ∀ {A : Type} [Nonempty A] (m : A → ℕ), (fun (x y : A) ↦ m x < m y) = fun (x y : A) ↦ m x < m y
+
+axiom hol_WF_MEASURE : 
+  ∀ {A : Type} [Nonempty A] (m : A → ℕ), WellFounded fun (x y : A) ↦ m x < m y
+
+axiom hol_MEASURE_LE : 
+  ∀ {A : Type} [Nonempty A] (a b : A) (m : A → ℕ), (∀ (y : A), m y < m a → m y < m b) = (m a ≤ m b)
+
+axiom hol_WF_ANTISYM : 
+  ∀ {A : Type} [Nonempty A] (lt2 : A → Set A) (x y : A), WellFounded lt2 → ¬(lt2 x y ∧ lt2 y x)
+
+axiom hol_WF_REFL : 
+  ∀ {A : Type} [Nonempty A] (lt2 : A → Set A) (x : A), WellFounded lt2 → ¬lt2 x x
+
+axiom hol_WF_FALSE : 
+  ∀ {A : Type} [Nonempty A], WellFounded fun (x y : A) ↦ False
+
+axiom hol_MINIMAL_BAD_SEQUENCE : 
+  ∀ {A : Type} [Nonempty A] (lt2 : A → Set A) (bad : Set (ℕ → A)),
+    (WellFounded lt2 ∧
+        (∀ (x : ℕ → A), ¬bad x → ∃ (n : ℕ), ∀ (y : ℕ → A), (∀ k < n, y k = x k) → ¬bad y) ∧ ∃ (x : ℕ → A), bad x) →
+      ∃ (y : ℕ → A), bad y ∧ ∀ (z : ℕ → A) (n : ℕ), (bad z ∧ ∀ k < n, z k = y k) → ¬lt2 (z n) (y n)
+
+axiom hol_WF_REC_TAIL : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : Set A) (g : A → A) (h : A → B),
+    ∃ (f : A → B), ∀ (x : A), f x = if P x then f (g x) else h x
+
+axiom hol_WF_REC_TAIL_GENERAL : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (lt2 : A → Set A) (P : (A → B) → Set A) (G : (A → B) → A → A)
+    (H : (A → B) → A → B),
+    (WellFounded lt2 ∧
+        (∀ (f g : A → B) (x : A), (∀ (z : A), lt2 z x → f z = g z) → P f x = P g x ∧ G f x = G g x ∧ H f x = H g x) ∧
+          (∀ (f g : A → B) (x : A), (∀ (z : A), lt2 z x → f z = g z) → H f x = H g x) ∧
+            ∀ (f : A → B) (x y : A), P f x ∧ lt2 y (G f x) → lt2 y x) →
+      ∃ (f : A → B), ∀ (x : A), f x = if P f x then f (G f x) else H f x
+
+axiom hol_ARITH_ZERO : 
+  (0 : ℕ) = (0 : ℕ) ∧ (0 : ℕ) + (0 : ℕ) = (0 : ℕ)
+
+axiom hol_BIT0_0 : 
+  (0 : ℕ) + (0 : ℕ) = (0 : ℕ)
+
+axiom hol_BIT1_0 : 
+  (0 : ℕ) + (0 : ℕ) + (1 : ℕ) = (0 : ℕ) + (0 : ℕ) + (1 : ℕ)
+
+axiom hol_ARITH_SUC : 
+  (∀ (n : ℕ), n + (1 : ℕ) = n + (1 : ℕ)) ∧
+    (0 : ℕ) + (1 : ℕ) = (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ∧
+      (∀ (n : ℕ), n + n + (1 : ℕ) = n + n + (1 : ℕ)) ∧
+        ∀ (n : ℕ), n + n + (1 : ℕ) + (1 : ℕ) = n + (1 : ℕ) + (n + (1 : ℕ))
+
+axiom hol_ARITH_PRE : 
+  (∀ (n : ℕ), n - (1 : ℕ) = n - (1 : ℕ)) ∧
+    (0 : ℕ) - (1 : ℕ) = (0 : ℕ) ∧
+      (∀ (n : ℕ), n + n - (1 : ℕ) = if n = (0 : ℕ) then (0 : ℕ) else n - (1 : ℕ) + (n - (1 : ℕ)) + (1 : ℕ)) ∧
+        ∀ (n : ℕ), n + n + (1 : ℕ) - (1 : ℕ) = n + n
+
+axiom hol_ARITH_ADD : 
+  (∀ (m n : ℕ), m + n = m + n) ∧
+    (0 : ℕ) + (0 : ℕ) = (0 : ℕ) ∧
+      (∀ (n : ℕ), (0 : ℕ) + (n + n) = n + n) ∧
+        (∀ (n : ℕ), (0 : ℕ) + (n + n + (1 : ℕ)) = n + n + (1 : ℕ)) ∧
+          (∀ (n : ℕ), n + n + (0 : ℕ) = n + n) ∧
+            (∀ (n : ℕ), n + n + (1 : ℕ) + (0 : ℕ) = n + n + (1 : ℕ)) ∧
+              (∀ (m n : ℕ), m + m + (n + n) = m + n + (m + n)) ∧
+                (∀ (m n : ℕ), m + m + (n + n + (1 : ℕ)) = m + n + (m + n) + (1 : ℕ)) ∧
+                  (∀ (m n : ℕ), m + m + (1 : ℕ) + (n + n) = m + n + (m + n) + (1 : ℕ)) ∧
+                    ∀ (m n : ℕ), m + m + (1 : ℕ) + (n + n + (1 : ℕ)) = m + n + (1 : ℕ) + (m + n + (1 : ℕ))
+
+axiom hol_ARITH_MULT : 
+  (∀ (m n : ℕ), m * n = m * n) ∧
+    (0 : ℕ) * (0 : ℕ) = (0 : ℕ) ∧
+      (∀ (n : ℕ), (0 : ℕ) * (n + n) = (0 : ℕ)) ∧
+        (∀ (n : ℕ), (0 : ℕ) * (n + n + (1 : ℕ)) = (0 : ℕ)) ∧
+          (∀ (n : ℕ), (n + n) * (0 : ℕ) = (0 : ℕ)) ∧
+            (∀ (n : ℕ), (n + n + (1 : ℕ)) * (0 : ℕ) = (0 : ℕ)) ∧
+              (∀ (m n : ℕ), (m + m) * (n + n) = m * n + m * n + (m * n + m * n)) ∧
+                (∀ (m n : ℕ), (m + m) * (n + n + (1 : ℕ)) = m + m + (m * n + m * n + (m * n + m * n))) ∧
+                  (∀ (m n : ℕ), (m + m + (1 : ℕ)) * (n + n) = n + n + (m * n + m * n + (m * n + m * n))) ∧
+                    ∀ (m n : ℕ),
+                      (m + m + (1 : ℕ)) * (n + n + (1 : ℕ)) =
+                        m + m + (1 : ℕ) + (n + n + (m * n + m * n + (m * n + m * n)))
+
+axiom hol_ARITH_EXP : 
+  (∀ (m n : ℕ), m ^ n = m ^ n) ∧
+    (0 : ℕ) ^ (0 : ℕ) = (0 : ℕ) + (0 : ℕ) + (1 : ℕ) ∧
+      (∀ (m : ℕ), (m + m) ^ (0 : ℕ) = (0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ∧
+        (∀ (m : ℕ), (m + m + (1 : ℕ)) ^ (0 : ℕ) = (0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ∧
+          (∀ (n : ℕ), (0 : ℕ) ^ (n + n) = (0 : ℕ) ^ n * (0 : ℕ) ^ n) ∧
+            (∀ (m n : ℕ), (m + m) ^ (n + n) = (m + m) ^ n * (m + m) ^ n) ∧
+              (∀ (m n : ℕ), (m + m + (1 : ℕ)) ^ (n + n) = (m + m + (1 : ℕ)) ^ n * (m + m + (1 : ℕ)) ^ n) ∧
+                (∀ (n : ℕ), (0 : ℕ) ^ (n + n + (1 : ℕ)) = (0 : ℕ)) ∧
+                  (∀ (m n : ℕ), (m + m) ^ (n + n + (1 : ℕ)) = (m + m) * ((m + m) ^ n * (m + m) ^ n)) ∧
+                    ∀ (m n : ℕ),
+                      (m + m + (1 : ℕ)) ^ (n + n + (1 : ℕ)) =
+                        (m + m + (1 : ℕ)) * ((m + m + (1 : ℕ)) ^ n * (m + m + (1 : ℕ)) ^ n)
+
+axiom hol_ARITH_EVEN : 
+  (∀ (n : ℕ), Even n = Even n) ∧
+    Even (0 : ℕ) = True ∧ (∀ (n : ℕ), Even (n + n) = True) ∧ ∀ (n : ℕ), Even (n + n + (1 : ℕ)) = False
+
+axiom hol_ARITH_ODD : 
+  (∀ (n : ℕ), Odd n = Odd n) ∧
+    Odd (0 : ℕ) = False ∧ (∀ (n : ℕ), Odd (n + n) = False) ∧ ∀ (n : ℕ), Odd (n + n + (1 : ℕ)) = True
+
+axiom hol_ARITH_LE : 
+  (∀ (m n : ℕ), (m ≤ n) = (m ≤ n)) ∧
+    ((0 : ℕ) ≤ (0 : ℕ)) = True ∧
+      (∀ (n : ℕ), (n + n ≤ (0 : ℕ)) = (n ≤ (0 : ℕ))) ∧
+        (∀ (n : ℕ), (n + n + (1 : ℕ) ≤ (0 : ℕ)) = False) ∧
+          (∀ (n : ℕ), ((0 : ℕ) ≤ n + n) = True) ∧
+            (∀ (n : ℕ), ((0 : ℕ) ≤ n + n + (1 : ℕ)) = True) ∧
+              (∀ (m n : ℕ), (m + m ≤ n + n) = (m ≤ n)) ∧
+                (∀ (m n : ℕ), (m + m ≤ n + n + (1 : ℕ)) = (m ≤ n)) ∧
+                  (∀ (m n : ℕ), (m + m + (1 : ℕ) ≤ n + n) = (m < n)) ∧
+                    ∀ (m n : ℕ), (m + m + (1 : ℕ) ≤ n + n + (1 : ℕ)) = (m ≤ n)
+
+axiom hol_ARITH_LT : 
+  (∀ (m n : ℕ), (m < n) = (m < n)) ∧
+    ((0 : ℕ) < (0 : ℕ)) = False ∧
+      (∀ (n : ℕ), (n + n < (0 : ℕ)) = False) ∧
+        (∀ (n : ℕ), (n + n + (1 : ℕ) < (0 : ℕ)) = False) ∧
+          (∀ (n : ℕ), ((0 : ℕ) < n + n) = ((0 : ℕ) < n)) ∧
+            (∀ (n : ℕ), ((0 : ℕ) < n + n + (1 : ℕ)) = True) ∧
+              (∀ (m n : ℕ), (m + m < n + n) = (m < n)) ∧
+                (∀ (m n : ℕ), (m + m < n + n + (1 : ℕ)) = (m ≤ n)) ∧
+                  (∀ (m n : ℕ), (m + m + (1 : ℕ) < n + n) = (m < n)) ∧
+                    ∀ (m n : ℕ), (m + m + (1 : ℕ) < n + n + (1 : ℕ)) = (m < n)
+
+axiom hol_ARITH_EQ : 
+  (∀ (m n : ℕ), (m = n) = (m = n)) ∧
+    ((0 : ℕ) = (0 : ℕ)) = True ∧
+      (∀ (n : ℕ), (n + n = (0 : ℕ)) = (n = (0 : ℕ))) ∧
+        (∀ (n : ℕ), (n + n + (1 : ℕ) = (0 : ℕ)) = False) ∧
+          (∀ (n : ℕ), ((0 : ℕ) = n + n) = ((0 : ℕ) = n)) ∧
+            (∀ (n : ℕ), ((0 : ℕ) = n + n + (1 : ℕ)) = False) ∧
+              (∀ (m n : ℕ), (m + m = n + n) = (m = n)) ∧
+                (∀ (m n : ℕ), (m + m = n + n + (1 : ℕ)) = False) ∧
+                  (∀ (m n : ℕ), (m + m + (1 : ℕ) = n + n) = False) ∧
+                    ∀ (m n : ℕ), (m + m + (1 : ℕ) = n + n + (1 : ℕ)) = (m = n)
+
+axiom hol_ARITH_SUB : 
+  (∀ (m n : ℕ), m - n = m - n) ∧
+    (0 : ℕ) - (0 : ℕ) = (0 : ℕ) ∧
+      (∀ (n : ℕ), (0 : ℕ) - (n + n) = (0 : ℕ)) ∧
+        (∀ (n : ℕ), (0 : ℕ) - (n + n + (1 : ℕ)) = (0 : ℕ)) ∧
+          (∀ (n : ℕ), n + n - (0 : ℕ) = n + n) ∧
+            (∀ (n : ℕ), n + n + (1 : ℕ) - (0 : ℕ) = n + n + (1 : ℕ)) ∧
+              (∀ (m n : ℕ), m + m - (n + n) = m - n + (m - n)) ∧
+                (∀ (m n : ℕ), m + m - (n + n + (1 : ℕ)) = m - n + (m - n) - (1 : ℕ)) ∧
+                  (∀ (m n : ℕ), m + m + (1 : ℕ) - (n + n) = if n ≤ m then m - n + (m - n) + (1 : ℕ) else (0 : ℕ)) ∧
+                    ∀ (m n : ℕ), m + m + (1 : ℕ) - (n + n + (1 : ℕ)) = m - n + (m - n)
+
+axiom hol_EXP_2_NE_0 : 
+  ∀ (n : ℕ), ¬((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ^ n = (0 : ℕ)
+
+axiom hol_INJ_INVERSE2 : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (P : A → B → C),
+    (∀ (x1 : A) (y1 : B) (x2 : A) (y2 : B), (P x1 y1 = P x2 y2) = (x1 = x2 ∧ y1 = y2)) →
+      ∃ (X : C → A) (Y : C → B), ∀ (x : A) (y : B), X (P x y) = x ∧ Y (P x y) = y
+
+axiom hol_NUMPAIR : 
+  ∀ (x y : ℕ),
+    NUMPAIR x y =
+      ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ^ x *
+        (((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * y + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))
+
+axiom hol_NUMPAIR_INJ_LEMMA : 
+  ∀ (x1 y1 x2 y2 : ℕ), NUMPAIR x1 y1 = NUMPAIR x2 y2 → x1 = x2
+
+axiom hol_NUMPAIR_INJ : 
+  ∀ (x1 y1 x2 y2 : ℕ), (NUMPAIR x1 y1 = NUMPAIR x2 y2) = (x1 = x2 ∧ y1 = y2)
+
+axiom hol_NUMSUM : 
+  ∀ (b : Prop) (x : ℕ),
+    NUMSUM b x =
+      if b then ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * x + (1 : ℕ)
+      else ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * x
+
+axiom hol_NUMSUM_INJ : 
+  ∀ (b1 : Prop) (x1 : ℕ) (b2 : Prop) (x2 : ℕ), (NUMSUM b1 x1 = NUMSUM b2 x2) = (b1 = b2 ∧ x1 = x2)
+
+axiom hol_INJN : 
+  ∀ {A : Type} [inst : Nonempty A] (m : ℕ), INJN m = fun (n : ℕ) (a : A) ↦ n = m
+
+axiom hol_INJN_INJ : 
+  ∀ {A : Type} [inst : Nonempty A] (n1 n2 : ℕ), Eq (α := ℕ → Set A) (INJN n1) (INJN n2) = (n1 = n2)
+
+axiom hol_INJA : 
+  ∀ {A : Type} [inst : Nonempty A] (a : A), INJA a = fun (n : ℕ) (b : A) ↦ b = a
+
+axiom hol_INJA_INJ : 
+  ∀ {A : Type} [inst : Nonempty A] (a1 a2 : A), (INJA a1 = INJA a2) = (a1 = a2)
+
+axiom hol_INJF : 
+  ∀ {A : Type} [inst : Nonempty A] (f : ℕ → ℕ → Set A), INJF f = fun (n : ℕ) ↦ f (NUMFST n) (NUMSND n)
+
+axiom hol_INJF_INJ : 
+  ∀ {A : Type} [inst : Nonempty A] (f1 f2 : ℕ → ℕ → Set A), (INJF f1 = INJF f2) = (f1 = f2)
+
+axiom hol_INJP : 
+  ∀ {A : Type} [inst : Nonempty A] (f1 f2 : ℕ → Set A),
+    INJP f1 f2 = fun (n : ℕ) (a : A) ↦ if NUMLEFT n then f1 (NUMRIGHT n) a else f2 (NUMRIGHT n) a
+
+axiom hol_INJP_INJ : 
+  ∀ {A : Type} [inst : Nonempty A] (f1 f1' f2 f2' : ℕ → Set A), (INJP f1 f2 = INJP f1' f2') = (f1 = f1' ∧ f2 = f2')
+
+axiom hol_ZCONSTR : 
+  ∀ {A : Type} [inst : Nonempty A] (c : ℕ) (i : A) (r : ℕ → ℕ → Set A),
+    ZCONSTR c i r = INJP (INJN (c + (1 : ℕ))) (INJP (INJA i) (INJF r))
+
+axiom hol_ZBOT : 
+  ∀ {A : Type} [inst : Nonempty A], ZBOT = INJP (INJN (0 : ℕ)) (Classical.epsilon fun (z : ℕ → Set A) ↦ True)
+
+axiom hol_ZCONSTR_ZBOT : 
+  ∀ {A : Type} [inst : Nonempty A] (c : ℕ) (i : A) (r : ℕ → ℕ → Set A), ¬ZCONSTR c i r = ZBOT
+
+axiom hol_ZRECSPACE_RULES : 
+  ∀ {A : Type} [inst : Nonempty A],
+    ZRECSPACE (α := A) ZBOT ∧
+      ∀ (c : ℕ) (i : A) (r : ℕ → ℕ → Set A), (∀ (n : ℕ), ZRECSPACE (r n)) → ZRECSPACE (ZCONSTR c i r)
+
+axiom hol_ZRECSPACE_CASES : 
+  ∀ {A : Type} [inst : Nonempty A] (a : ℕ → Set A),
+    ZRECSPACE a = (a = ZBOT ∨ ∃ (c : ℕ) (i : A) (r : ℕ → ℕ → Set A), a = ZCONSTR c i r ∧ ∀ (n : ℕ), ZRECSPACE (r n))
+
+axiom hol_ZRECSPACE_INDUCT : 
+  ∀ {A : Type} [inst : Nonempty A] (ZRECSPACE' : Set (ℕ → Set A)),
+    (ZRECSPACE' ZBOT ∧
+        ∀ (c : ℕ) (i : A) (r : ℕ → ℕ → Set A), (∀ (n : ℕ), ZRECSPACE' (r n)) → ZRECSPACE' (ZCONSTR c i r)) →
+      ∀ (a : ℕ → Set A), ZRECSPACE a → ZRECSPACE' a
+
+axiom hol_BOTTOM : 
+  ∀ {A : Type} [inst : Nonempty A], Eq (α := recspace A) BOTTOM (_mk_rec ZBOT)
+
+axiom hol_CONSTR : 
+  ∀ {A : Type} [inst : Nonempty A] (c : ℕ) (i : A) (r : ℕ → recspace A),
+    CONSTR c i r = _mk_rec (ZCONSTR c i fun (n : ℕ) ↦ _dest_rec (r n))
+
+axiom hol_MK_REC_INJ : 
+  ∀ {A : Type} [inst : Nonempty A] (x y : ℕ → Set A), _mk_rec x = _mk_rec y → ZRECSPACE x ∧ ZRECSPACE y → x = y
+
+axiom hol_DEST_REC_INJ : 
+  ∀ {A : Type} [inst : Nonempty A] (x y : recspace A), (_dest_rec x = _dest_rec y) = (x = y)
+
+axiom hol_CONSTR_BOT : 
+  ∀ {A : Type} [inst : Nonempty A] (c : ℕ) (i : A) (r : ℕ → recspace A), ¬CONSTR c i r = BOTTOM
+
+axiom hol_CONSTR_INJ : 
+  ∀ {A : Type} [inst : Nonempty A] (c1 : ℕ) (i1 : A) (r1 : ℕ → recspace A) (c2 : ℕ) (i2 : A) (r2 : ℕ → recspace A),
+    (CONSTR c1 i1 r1 = CONSTR c2 i2 r2) = (c1 = c2 ∧ i1 = i2 ∧ r1 = r2)
+
+axiom hol_CONSTR_IND : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set (recspace A)),
+    (P BOTTOM ∧ ∀ (c : ℕ) (i : A) (r : ℕ → recspace A), (∀ (n : ℕ), P (r n)) → P (CONSTR c i r)) →
+      ∀ (x : recspace A), P x
+
+axiom hol_CONSTR_REC : 
+  ∀ {A B : Type} [inst : Nonempty A] [Nonempty B] (Fn : ℕ → A → (ℕ → recspace A) → (ℕ → B) → B),
+    ∃ (f : recspace A → B), ∀ (c : ℕ) (i : A) (r : ℕ → recspace A), f (CONSTR c i r) = Fn c i r fun (n : ℕ) ↦ f (r n)
+
+axiom hol_FCONS : 
+  ∀ {A : Type} [inst : Nonempty A],
+    (∀ (a : A) (f : ℕ → A), FCONS a f (0 : ℕ) = a) ∧ ∀ (a : A) (f : ℕ → A) (n : ℕ), FCONS a f (n + (1 : ℕ)) = f n
+
+axiom hol_FCONS_UNDO : 
+  ∀ {A : Type} [inst : Nonempty A] (f : ℕ → A), f = FCONS (f (0 : ℕ)) (f ∘ fun (x : ℕ) ↦ x + (1 : ℕ))
+
+axiom hol_FNIL : 
+  ∀ {A : Type} [inst : Nonempty A] (n : ℕ), FNIL n = Classical.epsilon fun (x : A) ↦ True
+
+axiom hol_sum_INDUCT : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (P : Set (A ⊕ B)),
+    ((∀ (a : A), P (Sum.inl a)) ∧ ∀ (a : B), P (Sum.inr a)) → ∀ (x : A ⊕ B), P x
+
+axiom hol_sum_RECURSION : 
+  ∀ {A B Z' : Type} [Nonempty A] [Nonempty B] [Nonempty Z'] (INL' : A → Z') (INR' : B → Z'),
+    ∃ (fn : A ⊕ B → Z'), (∀ (a : A), fn (Sum.inl a) = INL' a) ∧ ∀ (a : B), fn (Sum.inr a) = INR' a
+
+axiom hol_OUTL : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (x : A), OUTL (B := B) (Sum.inl x) = x
+
+axiom hol_OUTR : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (y : B), OUTR (A := A) (Sum.inr y) = y
+
+axiom hol_option_INDUCT : 
+  ∀ {A : Type} [Nonempty A] (P : Set (Option A)), (P none ∧ ∀ (a : A), P (some a)) → ∀ (x : Option A), P x
+
+axiom hol_option_RECURSION : 
+  ∀ {A Z' : Type} [Nonempty A] [Nonempty Z'] (NONE' : Z') (SOME' : A → Z'),
+    ∃ (fn : Option A → Z'), fn none = NONE' ∧ ∀ (a : A), fn (some a) = SOME' a
+
+axiom hol_list_INDUCT : 
+  ∀ {A : Type} [Nonempty A] (P : Set (List A)),
+    (P ([] : List A) ∧ ∀ (a0 : A) (a1 : List A), P a1 → P (a0 :: a1)) → ∀ (x : List A), P x
+
+axiom hol_list_RECURSION : 
+  ∀ {A Z' : Type} [Nonempty A] [Nonempty Z'] (NIL' : Z') (CONS' : A → List A → Z' → Z'),
+    ∃ (fn : List A → Z'), fn ([] : List A) = NIL' ∧ ∀ (a0 : A) (a1 : List A), fn (a0 :: a1) = CONS' a0 a1 (fn a1)
+
+axiom hol_FORALL_OPTION_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set (Option A)), (∀ (x : Option A), P x) = (P none ∧ ∀ (a : A), P (some a))
+
+axiom hol_EXISTS_OPTION_THM : 
+  ∀ {A : Type} [Nonempty A] (P : Set (Option A)), (∃ (x : Option A), P x) = (P none ∨ ∃ (a : A), P (some a))
+
+axiom hol_option_DISTINCT : 
+  ∀ {A : Type} [Nonempty A] (a : A), ¬some a = none
+
+axiom hol_option_INJ : 
+  ∀ {A : Type} [Nonempty A] (a b : A), (some a = some b) = (a = b)
+
+axiom hol_ISO : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (g : B → A) (f : A → B),
+    ISO f g = ((∀ (x : B), f (g x) = x) ∧ ∀ (y : A), g (f y) = y)
+
+axiom hol_ISO_REFL : 
+  ∀ {A : Type} [inst : Nonempty A], ISO (fun (x : A) ↦ x) fun (x : A) ↦ x
+
+axiom hol_ISO_FUN : 
+  ∀ {A A' B B' : Type} [inst : Nonempty A] [inst_1 : Nonempty A'] [inst_2 : Nonempty B] [inst_3 : Nonempty B']
+    (g : B → B') (f' : A' → A) (g' : B' → B) (f : A → A'),
+    ISO f f' ∧ ISO g g' → ISO (fun (h : A → B) (a' : A') ↦ g (h (f' a'))) fun (h : A' → B') (a : A) ↦ g' (h (f a))
+
+axiom hol_ISO_USAGE : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (g : B → A) (f : A → B),
+    ISO f g →
+      (∀ (P : Set A), (∀ (x : A), P x) = ∀ (x : B), P (g x)) ∧
+        (∀ (P : Set A), (∃ (x : A), P x) = ∃ (x : B), P (g x)) ∧ ∀ (a : A) (b : B), (a = g b) = (f a = b)
+
+axiom hol_HD : 
+  ∀ {A : Type} [inst : Nonempty A] (t : List A) (h : A), HD (h :: t) = h
+
+axiom hol_TL : 
+  ∀ {A : Type} [inst : Nonempty A] (h : A) (t : List A), TL (h :: t) = t
+
+axiom hol_APPEND : 
+  ∀ {A : Type} [Nonempty A],
+    (∀ (l : List A), ([] : List A).append l = l) ∧ ∀ (h : A) (t l : List A), (h :: t).append l = h :: t.append l
+
+axiom hol_REVERSE : 
+  ∀ {A : Type} [Nonempty A] (l : List A) (x : A),
+    ([] : List A).reverse = ([] : List A) ∧ (x :: l).reverse = l.reverse.append (x :: ([] : List A))
+
+axiom hol_LENGTH : 
+  ∀ {A : Type} [Nonempty A],
+    ([] : List A).length = (0 : ℕ) ∧ ∀ (h : A) (t : List A), (h :: t).length = t.length + (1 : ℕ)
+
+axiom hol_MAP : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B],
+    (∀ (f : A → B), List.map f ([] : List A) = ([] : List B)) ∧
+      ∀ (f : A → B) (h : A) (t : List A), List.map f (h :: t) = f h :: List.map f t
+
+axiom hol_LAST : 
+  ∀ {A : Type} [inst : Nonempty A] (h : A) (t : List A), LAST (h :: t) = if t = ([] : List A) then h else LAST t
+
+axiom hol_BUTLAST : 
+  ∀ {A : Type} [Nonempty A] (h : A) (t : List A),
+    ([] : List A).dropLast = ([] : List A) ∧
+      (h :: t).dropLast = if t = ([] : List A) then ([] : List A) else h :: t.dropLast
+
+axiom hol_REPLICATE : 
+  ∀ {A : Type} [Nonempty A] (n : ℕ) (x : A),
+    List.replicate (0 : ℕ) x = ([] : List A) ∧ List.replicate (n + (1 : ℕ)) x = x :: List.replicate n x
+
+axiom hol_NULL : 
+  ∀ {A : Type} [Nonempty A] (h : A) (t : List A),
+    (([] : List A).isEmpty = true) = True ∧ ((h :: t).isEmpty = true) = False
+
+axiom hol_ALL : 
+  ∀ {A : Type} [inst : Nonempty A] (h : A) (P : Set A) (t : List A),
+    ALL P ([] : List A) = True ∧ ALL P (h :: t) = (P h ∧ ALL P t)
+
+axiom hol_EX : 
+  ∀ {A : Type} [inst : Nonempty A] (h : A) (P : Set A) (t : List A),
+    EX P ([] : List A) = False ∧ EX P (h :: t) = (P h ∨ EX P t)
+
+axiom hol_ITLIST : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (h : A) (f : A → B → B) (t : List A) (b : B),
+    List.foldr f b ([] : List A) = b ∧ List.foldr f b (h :: t) = f h (List.foldr f b t)
+
+axiom hol_MEM : 
+  ∀ {A : Type} [Nonempty A] (h x : A) (t : List A), (x ∈ ([] : List A)) = False ∧ (x ∈ h :: t) = (x = h ∨ x ∈ t)
+
+axiom hol_ALL2_DEF : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (h1' : A) (P : A → Set B) (t1 : List A) (l2 : List B),
+    ALL2 P ([] : List A) l2 = (l2 = ([] : List B)) ∧
+      ALL2 P (h1' :: t1) l2 = if l2 = ([] : List B) then False else P h1' (HD l2) ∧ ALL2 P t1 (TL l2)
+
+axiom hol_ALL2 : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (h1' : A) (h2' : B) (P : A → Set B) (t1 : List A)
+    (t2 : List B),
+    ALL2 P ([] : List A) ([] : List B) = True ∧
+      ALL2 P (h1' :: t1) ([] : List B) = False ∧
+        ALL2 P ([] : List A) (h2' :: t2) = False ∧ ALL2 P (h1' :: t1) (h2' :: t2) = (P h1' h2' ∧ ALL2 P t1 t2)
+
+axiom hol_MAP2_DEF : 
+  ∀ {A B C : Type} [inst : Nonempty A] [inst_1 : Nonempty B] [inst_2 : Nonempty C] (h1' : A) (f : A → B → C)
+    (t1 : List A) (l : List B),
+    MAP2 f ([] : List A) l = ([] : List C) ∧ MAP2 f (h1' :: t1) l = f h1' (HD l) :: MAP2 f t1 (TL l)
+
+axiom hol_MAP2 : 
+  ∀ {A B C : Type} [inst : Nonempty A] [inst_1 : Nonempty B] [inst_2 : Nonempty C] (h1' : A) (h2' : B) (f : A → B → C)
+    (t1 : List A) (t2 : List B),
+    MAP2 f ([] : List A) ([] : List B) = ([] : List C) ∧ MAP2 f (h1' :: t1) (h2' :: t2) = f h1' h2' :: MAP2 f t1 t2
+
+axiom hol_EL : 
+  ∀ {A : Type} [inst : Nonempty A] (n : ℕ) (l : List A), EL (0 : ℕ) l = HD l ∧ EL (n + (1 : ℕ)) l = EL n (TL l)
+
+axiom hol_FILTER : 
+  ∀ {A : Type} [inst : Nonempty A] (h : A) (P : Set A) (t : List A),
+    FILTER P ([] : List A) = ([] : List A) ∧ FILTER P (h :: t) = if P h then h :: FILTER P t else FILTER P t
+
+axiom hol_ASSOC : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (h : A × B) (a : A) (t : List (A × B)),
+    ASSOC a (h :: t) = if h.1 = a then h.2 else ASSOC a t
+
+axiom hol_ITLIST2_DEF : 
+  ∀ {A B C : Type} [inst : Nonempty A] [inst_1 : Nonempty B] [inst_2 : Nonempty C] (h1' : A) (f : A → B → C → C)
+    (t1 : List A) (l2 : List B) (b : C),
+    ITLIST2 f ([] : List A) l2 b = b ∧ ITLIST2 f (h1' :: t1) l2 b = f h1' (HD l2) (ITLIST2 f t1 (TL l2) b)
+
+axiom hol_ITLIST2 : 
+  ∀ {A B C : Type} [inst : Nonempty A] [inst_1 : Nonempty B] [inst_2 : Nonempty C] (h1' : A) (h2' : B)
+    (f : A → B → C → C) (t1 : List A) (t2 : List B) (b : C),
+    ITLIST2 f ([] : List A) ([] : List B) b = b ∧ ITLIST2 f (h1' :: t1) (h2' :: t2) b = f h1' h2' (ITLIST2 f t1 t2 b)
+
+axiom hol_ZIP_DEF : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (h1' : A) (t1 : List A) (l2 : List B),
+    ZIP ([] : List A) l2 = ([] : List (A × B)) ∧ ZIP (h1' :: t1) l2 = (h1', HD l2) :: ZIP t1 (TL l2)
+
+axiom hol_ZIP : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (h1' : A) (h2' : B) (t1 : List A) (t2 : List B),
+    ZIP ([] : List A) ([] : List B) = ([] : List (A × B)) ∧ ZIP (h1' :: t1) (h2' :: t2) = (h1', h2') :: ZIP t1 t2
+
+axiom hol_ALLPAIRS : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (h : A) (f : A → Set B) (t : List A) (l : List B),
+    ALLPAIRS f ([] : List A) l = True ∧ ALLPAIRS f (h :: t) l = (ALL (f h) l ∧ ALLPAIRS f t l)
+
+axiom hol_PAIRWISE : 
+  ∀ {A : Type} [inst : Nonempty A] (h : A) (r : A → Set A) (t : List A),
+    List.Pairwise r ([] : List A) = True ∧ List.Pairwise r (h :: t) = (ALL (r h) t ∧ List.Pairwise r t)
+
+axiom hol_list_of_seq : 
+  ∀ {A : Type} [Nonempty A] (s : ℕ → A) (n : ℕ),
+    (List.ofFn fun (i : Fin (0 : ℕ)) ↦ s ↑i) = ([] : List A) ∧
+      (List.ofFn fun (i : Fin (n + (1 : ℕ))) ↦ s ↑i) = (List.ofFn fun (i : Fin n) ↦ s ↑i).append (s n :: ([] : List A))
+
+axiom hol_NOT_CONS_NIL : 
+  ∀ {A : Type} [Nonempty A] (h : A) (t : List A), ¬h :: t = ([] : List A)
+
+axiom hol_LAST_CLAUSES : 
+  ∀ {A : Type} [inst : Nonempty A] (h k : A) (t : List A),
+    LAST (h :: ([] : List A)) = h ∧ LAST (h :: k :: t) = LAST (k :: t)
+
+axiom hol_APPEND_NIL : 
+  ∀ {A : Type} [Nonempty A] (l : List A), l.append ([] : List A) = l
+
+axiom hol_APPEND_ASSOC : 
+  ∀ {A : Type} [Nonempty A] (l m n : List A), l.append (m.append n) = (l.append m).append n
+
+axiom hol_REVERSE_APPEND : 
+  ∀ {A : Type} [Nonempty A] (l m : List A), (l.append m).reverse = m.reverse.append l.reverse
+
+axiom hol_REVERSE_REVERSE : 
+  ∀ {A : Type} [Nonempty A] (l : List A), l.reverse.reverse = l
+
+axiom hol_REVERSE_EQ_EMPTY : 
+  ∀ {A : Type} [Nonempty A] (l : List A), (l.reverse = ([] : List A)) = (l = ([] : List A))
+
+axiom hol_CONS_11 : 
+  ∀ {A : Type} [Nonempty A] (h1' h2' : A) (t1 t2 : List A), (h1' :: t1 = h2' :: t2) = (h1' = h2' ∧ t1 = t2)
+
+axiom hol_list_CASES : 
+  ∀ {A : Type} [Nonempty A] (l : List A), l = ([] : List A) ∨ ∃ (h : A) (t : List A), l = h :: t
+
+axiom hol_LIST_EQ : 
+  ∀ {A : Type} [inst : Nonempty A] (l1 l2 : List A),
+    (l1 = l2) = (l1.length = l2.length ∧ ∀ n < l2.length, EL n l1 = EL n l2)
+
+axiom hol_LENGTH_APPEND : 
+  ∀ {A : Type} [Nonempty A] (l m : List A), (l.append m).length = l.length + m.length
+
+axiom hol_MAP_APPEND : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B) (l1 l2 : List A),
+    List.map f (l1.append l2) = (List.map f l1).append (List.map f l2)
+
+axiom hol_LENGTH_MAP : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (l : List A) (f : A → B), (List.map f l).length = l.length
+
+axiom hol_LENGTH_EQ_NIL : 
+  ∀ {A : Type} [Nonempty A] (l : List A), (l.length = (0 : ℕ)) = (l = ([] : List A))
+
+axiom hol_LENGTH_EQ_CONS : 
+  ∀ {A : Type} [Nonempty A] (l : List A) (n : ℕ),
+    (l.length = n + (1 : ℕ)) = ∃ (h : A) (t : List A), l = h :: t ∧ t.length = n
+
+axiom hol_LENGTH_REVERSE : 
+  ∀ {A : Type} [Nonempty A] (l : List A), l.reverse.length = l.length
+
+axiom hol_MAP_o : 
+  ∀ {A B C : Type} [Nonempty A] [Nonempty B] [Nonempty C] (f : A → B) (g : B → C) (l : List A),
+    List.map (g ∘ f) l = List.map g (List.map f l)
+
+axiom hol_MAP_EQ : 
+  ∀ {A B : Type} [inst : Nonempty A] [Nonempty B] (f g : A → B) (l : List A),
+    ALL (fun (x : A) ↦ f x = g x) l → List.map f l = List.map g l
+
+axiom hol_ALL_IMP : 
+  ∀ {A : Type} [inst : Nonempty A] (P Q : Set A) (l : List A), (∀ (x : A), x ∈ l ∧ P x → Q x) ∧ ALL P l → ALL Q l
+
+axiom hol_NOT_EX : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A) (l : List A), (¬EX P l) = ALL (fun (x : A) ↦ ¬P x) l
+
+axiom hol_NOT_ALL : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A) (l : List A), (¬ALL P l) = EX (fun (x : A) ↦ ¬P x) l
+
+axiom hol_ALL_MAP : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (P : Set B) (f : A → B) (l : List A),
+    ALL P (List.map f l) = ALL (P ∘ f) l
+
+axiom hol_ALL_EQ : 
+  ∀ {A : Type} [inst : Nonempty A] (R' P Q : Set A) (l : List A),
+    (ALL R' l ∧ ∀ (x : A), R' x → P x = Q x) → ALL P l = ALL Q l
+
+axiom hol_ALL_T : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A), ALL (fun (x : A) ↦ True) l
+
+axiom hol_MAP_EQ_ALL2 : 
+  ∀ {A B : Type} [inst : Nonempty A] [Nonempty B] (f : A → B) (l m : List A),
+    ALL2 (fun (x y : A) ↦ f x = f y) l m → List.map f l = List.map f m
+
+axiom hol_ALL2_MAP : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (P : B → Set A) (f : A → B) (l : List A),
+    ALL2 P (List.map f l) l = ALL (fun (a : A) ↦ P (f a) a) l
+
+axiom hol_MAP_EQ_DEGEN : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A) (f : A → A), ALL (fun (x : A) ↦ f x = x) l → List.map f l = l
+
+axiom hol_ALL2_AND_RIGHT : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (l : List A) (m : List B) (P : Set A) (Q : A → Set B),
+    ALL2 (fun (x : A) (y : B) ↦ P x ∧ Q x y) l m = (ALL P l ∧ ALL2 Q l m)
+
+axiom hol_ITLIST_APPEND : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B → B) (a : B) (l1 l2 : List A),
+    List.foldr f a (l1.append l2) = List.foldr f (List.foldr f a l2) l1
+
+axiom hol_ITLIST_EXTRA : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (a : A) (b : B) (f : A → B → B) (l : List A),
+    List.foldr f b (l.append (a :: ([] : List A))) = List.foldr f (f a b) l
+
+axiom hol_ALL_MP : 
+  ∀ {A : Type} [inst : Nonempty A] (P Q : Set A) (l : List A), ALL (fun (x : A) ↦ P x → Q x) l ∧ ALL P l → ALL Q l
+
+axiom hol_AND_ALL : 
+  ∀ {A : Type} [inst : Nonempty A] (P Q : Set A) (l : List A), (ALL P l ∧ ALL Q l) = ALL (fun (x : A) ↦ P x ∧ Q x) l
+
+axiom hol_EX_IMP : 
+  ∀ {A : Type} [inst : Nonempty A] (P Q : Set A) (l : List A), (∀ (x : A), x ∈ l ∧ P x → Q x) ∧ EX P l → EX Q l
+
+axiom hol_ALL_MEM : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A) (l : List A), (∀ x ∈ l, P x) = ALL P l
+
+axiom hol_LENGTH_REPLICATE : 
+  ∀ {A : Type} [Nonempty A] (n : ℕ) (x : A), (List.replicate n x).length = n
+
+axiom hol_MEM_REPLICATE : 
+  ∀ {A : Type} [Nonempty A] (n : ℕ) (x y : A), (x ∈ List.replicate n y) = (x = y ∧ ¬n = (0 : ℕ))
+
+axiom hol_EX_MAP : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (P : Set B) (f : A → B) (l : List A),
+    EX P (List.map f l) = EX (P ∘ f) l
+
+axiom hol_EXISTS_EX : 
+  ∀ {A B : Type} [Nonempty A] [inst : Nonempty B] (P : A → Set B) (l : List B),
+    (∃ (x : A), EX (P x) l) = EX (fun (s : B) ↦ ∃ (x : A), P x s) l
+
+axiom hol_FORALL_ALL : 
+  ∀ {A B : Type} [Nonempty A] [inst : Nonempty B] (P : A → Set B) (l : List B),
+    (∀ (x : A), ALL (P x) l) = ALL (fun (s : B) ↦ ∀ (x : A), P x s) l
+
+axiom hol_MEM_APPEND : 
+  ∀ {A : Type} [Nonempty A] (x : A) (l1 l2 : List A), (x ∈ l1.append l2) = (x ∈ l1 ∨ x ∈ l2)
+
+axiom hol_MEM_MAP : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B) (y : B) (l : List A), (y ∈ List.map f l) = ∃ x ∈ l, y = f x
+
+axiom hol_FILTER_APPEND : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A) (l1 l2 : List A),
+    FILTER P (l1.append l2) = (FILTER P l1).append (FILTER P l2)
+
+axiom hol_FILTER_MAP : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (P : Set B) (f : A → B) (l : List A),
+    FILTER P (List.map f l) = List.map f (FILTER (P ∘ f) l)
+
+axiom hol_MEM_FILTER : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A) (l : List A) (x : A), (x ∈ FILTER P l) = (P x ∧ x ∈ l)
+
+axiom hol_LENGTH_FILTER : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A) (l : List A), (FILTER P l).length ≤ l.length
+
+axiom hol_EX_MEM : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A) (l : List A), (∃ (x : A), P x ∧ x ∈ l) = EX P l
+
+axiom hol_MAP_FST_ZIP : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (l1 : List A) (l2 : List B),
+    l1.length = l2.length → List.map Prod.fst (ZIP l1 l2) = l1
+
+axiom hol_MAP_SND_ZIP : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (l1 : List A) (l2 : List B),
+    l1.length = l2.length → List.map Prod.snd (ZIP l1 l2) = l2
+
+axiom hol_LENGTH_ZIP : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (l1 : List A) (l2 : List B),
+    l1.length = l2.length → (ZIP l1 l2).length = l2.length
+
+axiom hol_MEM_ASSOC : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (l : List (A × B)) (x : A),
+    ((x, ASSOC x l) ∈ l) = (x ∈ List.map Prod.fst l)
+
+axiom hol_ALL_APPEND : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A) (l1 l2 : List A), ALL P (l1.append l2) = (ALL P l1 ∧ ALL P l2)
+
+axiom hol_MEM_EL : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A), ∀ n < l.length, EL n l ∈ l
+
+axiom hol_MEM_EXISTS_EL : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A) (x : A), (x ∈ l) = ∃ i < l.length, x = EL i l
+
+axiom hol_ALL_EL : 
+  ∀ {A : Type} [inst : Nonempty A] (P : Set A) (l : List A), (∀ i < l.length, P (EL i l)) = ALL P l
+
+axiom hol_ALL2_MAP2 : 
+  ∀ {A B C D : Type} [inst : Nonempty A] [inst_1 : Nonempty B] [inst_2 : Nonempty C] [inst_3 : Nonempty D]
+    (P : B → Set D) (f : A → B) (g : C → D) (l : List A) (m : List C),
+    ALL2 P (List.map f l) (List.map g m) = ALL2 (fun (x : A) (y : C) ↦ P (f x) (g y)) l m
+
+axiom hol_AND_ALL2 : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (P Q : A → Set B) (l : List A) (m : List B),
+    (ALL2 P l m ∧ ALL2 Q l m) = ALL2 (fun (x : A) (y : B) ↦ P x y ∧ Q x y) l m
+
+axiom hol_ALLPAIRS_SYM : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (P : A → Set B) (l : List A) (m : List B),
+    ALLPAIRS P l m = ALLPAIRS (fun (x : B) (y : A) ↦ P y x) m l
+
+axiom hol_ALLPAIRS_MEM : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (P : A → Set B) (l : List A) (m : List B),
+    (∀ (x : A) (y : B), x ∈ l ∧ y ∈ m → P x y) = ALLPAIRS P l m
+
+axiom hol_ALLPAIRS_MAP : 
+  ∀ {A B C D : Type} [inst : Nonempty A] [inst_1 : Nonempty B] [inst_2 : Nonempty C] [inst_3 : Nonempty D]
+    (P : B → Set D) (f : A → B) (g : C → D) (l : List A) (m : List C),
+    ALLPAIRS P (List.map f l) (List.map g m) = ALLPAIRS (fun (x : A) (y : C) ↦ P (f x) (g y)) l m
+
+axiom hol_ALLPAIRS_EQ : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (R' R'' : A → Set B) (l : List A) (m : List B) (P : Set A)
+    (Q : Set B),
+    (ALL P l ∧ ALL Q m ∧ ∀ (p : A) (q : B), P p ∧ Q q → R' p q = R'' p q) → ALLPAIRS R' l m = ALLPAIRS R'' l m
+
+axiom hol_ALL2_ALL : 
+  ∀ {A : Type} [inst : Nonempty A] (P : A → Set A) (l : List A), ALL2 P l l = ALL (fun (x : A) ↦ P x x) l
+
+axiom hol_APPEND_EQ_NIL : 
+  ∀ {A : Type} [Nonempty A] (l m : List A), (l.append m = ([] : List A)) = (l = ([] : List A) ∧ m = ([] : List A))
+
+axiom hol_APPEND_LCANCEL : 
+  ∀ {A : Type} [Nonempty A] (l1 l2 l3 : List A), (l1.append l2 = l1.append l3) = (l2 = l3)
+
+axiom hol_APPEND_RCANCEL : 
+  ∀ {A : Type} [Nonempty A] (l1 l2 l3 : List A), (l1.append l3 = l2.append l3) = (l1 = l2)
+
+axiom hol_LENGTH_MAP2 : 
+  ∀ {A B C : Type} [inst : Nonempty A] [inst_1 : Nonempty B] [inst_2 : Nonempty C] (f : A → B → C) (l : List A)
+    (m : List B), l.length = m.length → (MAP2 f l m).length = m.length
+
+axiom hol_EL_MAP2 : 
+  ∀ {A B C : Type} [inst : Nonempty A] [inst_1 : Nonempty B] [inst_2 : Nonempty C] (f : A → B → C) (l : List A)
+    (m : List B) (k : ℕ), k < l.length ∧ k < m.length → EL k (MAP2 f l m) = f (EL k l) (EL k m)
+
+axiom hol_MAP_EQ_NIL : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B) (l : List A),
+    (List.map f l = ([] : List B)) = (l = ([] : List A))
+
+axiom hol_INJECTIVE_MAP : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B),
+    (∀ (l m : List A), List.map f l = List.map f m → l = m) = ∀ (x y : A), f x = f y → x = y
+
+axiom hol_SURJECTIVE_MAP : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B),
+    (∀ (m : List B), ∃ (l : List A), List.map f l = m) = ∀ (y : B), ∃ (x : A), f x = y
+
+axiom hol_MAP_ID : 
+  ∀ {A : Type} [Nonempty A] (l : List A), List.map (fun (x : A) ↦ x) l = l
+
+axiom hol_MAP_I : 
+  ∀ {A : Type} [Nonempty A], Eq (α := List A → List A) (List.map id) id
+
+axiom hol_BUTLAST_CLAUSES : 
+  ∀ {A : Type} [Nonempty A],
+    ([] : List A).dropLast = ([] : List A) ∧
+      (∀ (a : A), (a :: ([] : List A)).dropLast = ([] : List A)) ∧
+        ∀ (a h : A) (t : List A), (a :: h :: t).dropLast = a :: (h :: t).dropLast
+
+axiom hol_BUTLAST_APPEND : 
+  ∀ {A : Type} [Nonempty A] (l m : List A),
+    (l.append m).dropLast = if m = ([] : List A) then l.dropLast else l.append m.dropLast
+
+axiom hol_APPEND_BUTLAST_LAST : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A), ¬l = ([] : List A) → l.dropLast.append (LAST l :: ([] : List A)) = l
+
+axiom hol_LAST_APPEND : 
+  ∀ {A : Type} [inst : Nonempty A] (p q : List A), LAST (p.append q) = if q = ([] : List A) then LAST p else LAST q
+
+axiom hol_LENGTH_TL : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A),
+    ¬l = ([] : List A) → (TL l).length = l.length - ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_LAST_REVERSE : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A), ¬l = ([] : List A) → LAST l.reverse = HD l
+
+axiom hol_HD_REVERSE : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A), ¬l = ([] : List A) → HD l.reverse = LAST l
+
+axiom hol_EL_APPEND : 
+  ∀ {A : Type} [inst : Nonempty A] (k : ℕ) (l m : List A),
+    EL k (l.append m) = if k < l.length then EL k l else EL (k - l.length) m
+
+axiom hol_EL_TL : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A) (n : ℕ), EL n (TL l) = EL (n + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) l
+
+axiom hol_EL_CONS : 
+  ∀ {A : Type} [inst : Nonempty A] (n : ℕ) (h : A) (t : List A),
+    EL n (h :: t) = if n = (0 : ℕ) then h else EL (n - ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) t
+
+axiom hol_LAST_EL : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A),
+    ¬l = ([] : List A) → LAST l = EL (l.length - ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) l
+
+axiom hol_HD_APPEND : 
+  ∀ {A : Type} [inst : Nonempty A] (l m : List A), HD (l.append m) = if l = ([] : List A) then HD m else HD l
+
+axiom hol_CONS_HD_TL : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A), ¬l = ([] : List A) → l = HD l :: TL l
+
+axiom hol_EL_MAP : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (f : A → B) (n : ℕ) (l : List A),
+    n < l.length → EL n (List.map f l) = f (EL n l)
+
+axiom hol_MAP_REVERSE : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : A → B) (l : List A), (List.map f l).reverse = List.map f l.reverse
+
+axiom hol_ALL_FILTER : 
+  ∀ {A : Type} [inst : Nonempty A] (P Q : Set A) (l : List A), ALL P (FILTER Q l) = ALL (fun (x : A) ↦ Q x → P x) l
+
+axiom hol_APPEND_SING : 
+  ∀ {A : Type} [Nonempty A] (h : A) (t : List A), (h :: ([] : List A)).append t = h :: t
+
+axiom hol_MEM_APPEND_DECOMPOSE_LEFT : 
+  ∀ {A : Type} [Nonempty A] (x : A) (l : List A),
+    (x ∈ l) = ∃ (l1 : List A) (l2 : List A), x ∉ l1 ∧ l = l1.append (x :: l2)
+
+axiom hol_MEM_APPEND_DECOMPOSE : 
+  ∀ {A : Type} [Nonempty A] (x : A) (l : List A), (x ∈ l) = ∃ (l1 : List A) (l2 : List A), l = l1.append (x :: l2)
+
+axiom hol_PAIRWISE_APPEND : 
+  ∀ {A : Type} [Nonempty A] (R' : A → Set A) (l m : List A),
+    List.Pairwise R' (l.append m) = (List.Pairwise R' l ∧ List.Pairwise R' m ∧ ∀ (x y : A), x ∈ l ∧ y ∈ m → R' x y)
+
+axiom hol_PAIRWISE_MAP : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (R' : B → Set B) (f : A → B) (l : List A),
+    List.Pairwise R' (List.map f l) = List.Pairwise (fun (x y : A) ↦ R' (f x) (f y)) l
+
+axiom hol_PAIRWISE_IMPLIES : 
+  ∀ {A : Type} [Nonempty A] (R' R'' : A → Set A) (l : List A),
+    (List.Pairwise R' l ∧ ∀ (x y : A), x ∈ l ∧ y ∈ l ∧ R' x y → R'' x y) → List.Pairwise R'' l
+
+axiom hol_PAIRWISE_TRANSITIVE : 
+  ∀ {A : Type} [Nonempty A] (R' : A → Set A) (x y : A) (l : List A),
+    (∀ (x' y' z : A), R' x' y' ∧ R' y' z → R' x' z) →
+      List.Pairwise R' (x :: y :: l) = (R' x y ∧ List.Pairwise R' (y :: l))
+
+axiom hol_LENGTH_LIST_OF_SEQ : 
+  ∀ {A : Type} [Nonempty A] (s : ℕ → A) (n : ℕ), (List.ofFn fun (i : Fin n) ↦ s ↑i).length = n
+
+axiom hol_EL_LIST_OF_SEQ : 
+  ∀ {A : Type} [inst : Nonempty A] (s : ℕ → A) (m n : ℕ), m < n → EL m (List.ofFn fun (i : Fin n) ↦ s ↑i) = s m
+
+axiom hol_LIST_OF_SEQ_EQ_NIL : 
+  ∀ {A : Type} [Nonempty A] (s : ℕ → A) (n : ℕ), ((List.ofFn fun (i : Fin n) ↦ s ↑i) = ([] : List A)) = (n = (0 : ℕ))
+
+axiom hol_LIST_OF_SEQ_EQ_SELF : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A), (List.ofFn fun (i : Fin l.length) ↦ (fun (i : ℕ) ↦ EL i l) ↑i) = l
+
+axiom hol_LENGTH_EQ_LIST_OF_SEQ : 
+  ∀ {A : Type} [inst : Nonempty A] (l : List A) (n : ℕ),
+    (l.length = n) = (l = List.ofFn fun (i : Fin n) ↦ (fun (i : ℕ) ↦ EL i l) ↑i)
+
+axiom hol_MAP_LIST_OF_SEQ : 
+  ∀ {A B : Type} [Nonempty A] [Nonempty B] (f : ℕ → A) (g : A → B) (n : ℕ),
+    List.map g (List.ofFn fun (i : Fin n) ↦ f ↑i) = List.ofFn fun (i : Fin n) ↦ (g ∘ f) ↑i
+
+axiom hol_LIST_OF_SEQ : 
+  ∀ {A : Type} [Nonempty A],
+    (∀ (f : ℕ → A), (List.ofFn fun (i : Fin (0 : ℕ)) ↦ f ↑i) = ([] : List A)) ∧
+      ∀ (f : ℕ → A) (n : ℕ),
+        (List.ofFn fun (i : Fin (n + (1 : ℕ))) ↦ f ↑i) =
+          f (0 : ℕ) :: List.ofFn fun (i : Fin n) ↦ (f ∘ fun (x : ℕ) ↦ x + (1 : ℕ)) ↑i
+
+axiom hol_MONO_ALL : 
+  ∀ {A : Type} [inst : Nonempty A] (P Q : Set A) (l : List A), (∀ (x : A), P x → Q x) → ALL P l → ALL Q l
+
+axiom hol_MONO_ALL2 : 
+  ∀ {A B : Type} [inst : Nonempty A] [inst_1 : Nonempty B] (P Q : A → Set B) (l : List A) (l' : List B),
+    (∀ (x : A) (y : B), P x y → Q x y) → ALL2 P l l' → ALL2 Q l l'
+
+axiom hol_char_INDUCT : 
+  ∀ (P : Set CHAR),
+    (∀ (a0 a1 a2 a3 a4 a5 a6 a7 : Prop),
+        P
+          (_mk_char
+            ((fun (a0' a1' a2' a3' a4' a5' a6' a7' : Prop) ↦
+                CONSTR (NUMERAL Nat.zero)
+                  (prod_mk a0' (prod_mk a1' (prod_mk a2' (prod_mk a3' (prod_mk a4' (prod_mk a5' (prod_mk a6' a7')))))))
+                  fun (n : ℕ) ↦ BOTTOM)
+              a0 a1 a2 a3 a4 a5 a6 a7))) →
+      ∀ (x : CHAR), P x
+
+axiom hol_char_RECURSION : 
+  ∀ {Z' : Type} [Nonempty Z'] (f : Prop → Prop → Prop → Prop → Prop → Prop → Prop → Prop → Z'),
+    ∃ (fn : CHAR → Z'),
+      ∀ (a0 a1 a2 a3 a4 a5 a6 a7 : Prop),
+        fn
+            (_mk_char
+              ((fun (a0' a1' a2' a3' a4' a5' a6' a7' : Prop) ↦
+                  CONSTR (NUMERAL Nat.zero)
+                    (prod_mk a0'
+                      (prod_mk a1' (prod_mk a2' (prod_mk a3' (prod_mk a4' (prod_mk a5' (prod_mk a6' a7')))))))
+                    fun (n : ℕ) ↦ BOTTOM)
+                a0 a1 a2 a3 a4 a5 a6 a7)) =
+          f a0 a1 a2 a3 a4 a5 a6 a7
+
+axiom hol_dist : 
+  ∀ (n m : ℕ), (m, n).1 - (m, n).2 + ((m, n).2 - (m, n).1) = m - n + (n - m)
+
+axiom hol_DIST_REFL : 
+  ∀ (n : ℕ), (n, n).1 - (n, n).2 + ((n, n).2 - (n, n).1) = (0 : ℕ)
+
+axiom hol_DIST_LZERO : 
+  ∀ (n : ℕ), ((0 : ℕ), n).1 - ((0 : ℕ), n).2 + (((0 : ℕ), n).2 - ((0 : ℕ), n).1) = n
+
+axiom hol_DIST_RZERO : 
+  ∀ (n : ℕ), (n, (0 : ℕ)).1 - (n, (0 : ℕ)).2 + ((n, (0 : ℕ)).2 - (n, (0 : ℕ)).1) = n
+
+axiom hol_DIST_SYM : 
+  ∀ (m n : ℕ), (m, n).1 - (m, n).2 + ((m, n).2 - (m, n).1) = (n, m).1 - (n, m).2 + ((n, m).2 - (n, m).1)
+
+axiom hol_DIST_LADD : 
+  ∀ (m p n : ℕ),
+    (m + n, m + p).1 - (m + n, m + p).2 + ((m + n, m + p).2 - (m + n, m + p).1) =
+      (n, p).1 - (n, p).2 + ((n, p).2 - (n, p).1)
+
+axiom hol_DIST_RADD : 
+  ∀ (m p n : ℕ),
+    (m + p, n + p).1 - (m + p, n + p).2 + ((m + p, n + p).2 - (m + p, n + p).1) =
+      (m, n).1 - (m, n).2 + ((m, n).2 - (m, n).1)
+
+axiom hol_DIST_LADD_0 : 
+  ∀ (m n : ℕ), (m + n, m).1 - (m + n, m).2 + ((m + n, m).2 - (m + n, m).1) = n
+
+axiom hol_DIST_RADD_0 : 
+  ∀ (m n : ℕ), (m, m + n).1 - (m, m + n).2 + ((m, m + n).2 - (m, m + n).1) = n
+
+axiom hol_DIST_LMUL : 
+  ∀ (m n p : ℕ),
+    m * ((n, p).1 - (n, p).2 + ((n, p).2 - (n, p).1)) =
+      (m * n, m * p).1 - (m * n, m * p).2 + ((m * n, m * p).2 - (m * n, m * p).1)
+
+axiom hol_DIST_RMUL : 
+  ∀ (m n p : ℕ),
+    ((m, n).1 - (m, n).2 + ((m, n).2 - (m, n).1)) * p =
+      (m * p, n * p).1 - (m * p, n * p).2 + ((m * p, n * p).2 - (m * p, n * p).1)
+
+axiom hol_DIST_EQ_0 : 
+  ∀ (m n : ℕ), ((m, n).1 - (m, n).2 + ((m, n).2 - (m, n).1) = (0 : ℕ)) = (m = n)
+
+axiom hol_DIST_ELIM_THM : 
+  ∀ (y x : ℕ) (P : Set ℕ),
+    P ((x, y).1 - (x, y).2 + ((x, y).2 - (x, y).1)) = ∀ (d : ℕ), (x = y + d → P d) ∧ (y = x + d → P d)
+
+axiom hol_DIST_TRIANGLE_LE : 
+  ∀ (m n p q : ℕ),
+    (m, n).1 - (m, n).2 + ((m, n).2 - (m, n).1) + ((n, p).1 - (n, p).2 + ((n, p).2 - (n, p).1)) ≤ q →
+      (m, p).1 - (m, p).2 + ((m, p).2 - (m, p).1) ≤ q
+
+axiom hol_DIST_TRIANGLES_LE : 
+  ∀ (m n p q r s : ℕ),
+    (m, n).1 - (m, n).2 + ((m, n).2 - (m, n).1) ≤ r ∧ (p, q).1 - (p, q).2 + ((p, q).2 - (p, q).1) ≤ s →
+      (m, p).1 - (m, p).2 + ((m, p).2 - (m, p).1) ≤ (n, q).1 - (n, q).2 + ((n, q).2 - (n, q).1) + (r + s)
+
+axiom hol_BOUNDS_LINEAR : 
+  ∀ (A B C : ℕ), (∀ (n : ℕ), A * n ≤ B * n + C) = (A ≤ B)
+
+axiom hol_BOUNDS_LINEAR_0 : 
+  ∀ (A B : ℕ), (∀ (n : ℕ), A * n ≤ B) = (A = (0 : ℕ))
+
+axiom hol_BOUNDS_DIVIDED : 
+  ∀ (P : ℕ → ℕ), (∃ (B : ℕ), ∀ (n : ℕ), P n ≤ B) = ∃ (A : ℕ) (B : ℕ), ∀ (n : ℕ), n * P n ≤ A * n + B
+
+axiom hol_BOUNDS_NOTZERO : 
+  ∀ (P : ℕ → ℕ → ℕ) (A B : ℕ),
+    (P (0 : ℕ) (0 : ℕ) = (0 : ℕ) ∧ ∀ (m n : ℕ), P m n ≤ A * (m + n) + B) → ∃ (B' : ℕ), ∀ (m n : ℕ), P m n ≤ B' * (m + n)
+
+axiom hol_BOUNDS_IGNORE : 
+  ∀ (P Q : ℕ → ℕ), (∃ (B : ℕ), ∀ (i : ℕ), P i ≤ Q i + B) = ∃ (B : ℕ) (N' : ℕ), ∀ (i : ℕ), N' ≤ i → P i ≤ Q i + B
+
+axiom hol_is_nadd : 
+  ∀ (x : ℕ → ℕ),
+    is_nadd x =
+      ∃ (B : ℕ),
+        ∀ (m n : ℕ),
+          (m * x n, n * x m).1 - (m * x n, n * x m).2 + ((m * x n, n * x m).2 - (m * x n, n * x m).1) ≤ B * (m + n)
+
+axiom hol_is_nadd_0 : 
+  is_nadd fun (n : ℕ) ↦ (0 : ℕ)
+
+axiom hol_NADD_CAUCHY : 
+  ∀ (x : nadd),
+    ∃ (B : ℕ),
+      ∀ (m n : ℕ),
+        (m * dest_nadd x n, n * dest_nadd x m).1 - (m * dest_nadd x n, n * dest_nadd x m).2 +
+            ((m * dest_nadd x n, n * dest_nadd x m).2 - (m * dest_nadd x n, n * dest_nadd x m).1) ≤
+          B * (m + n)
+
+axiom hol_NADD_BOUND : 
+  ∀ (x : nadd), ∃ (A : ℕ) (B : ℕ), ∀ (n : ℕ), dest_nadd x n ≤ A * n + B
+
+axiom hol_NADD_MULTIPLICATIVE : 
+  ∀ (x : nadd),
+    ∃ (B : ℕ),
+      ∀ (m n : ℕ),
+        (dest_nadd x (m * n), m * dest_nadd x n).1 - (dest_nadd x (m * n), m * dest_nadd x n).2 +
+            ((dest_nadd x (m * n), m * dest_nadd x n).2 - (dest_nadd x (m * n), m * dest_nadd x n).1) ≤
+          B * m + B
+
+axiom hol_NADD_ADDITIVE : 
+  ∀ (x : nadd),
+    ∃ (B : ℕ),
+      ∀ (m n : ℕ),
+        (dest_nadd x (m + n), dest_nadd x m + dest_nadd x n).1 -
+              (dest_nadd x (m + n), dest_nadd x m + dest_nadd x n).2 +
+            ((dest_nadd x (m + n), dest_nadd x m + dest_nadd x n).2 -
+              (dest_nadd x (m + n), dest_nadd x m + dest_nadd x n).1) ≤
+          B
+
+axiom hol_NADD_SUC : 
+  ∀ (x : nadd),
+    ∃ (B : ℕ),
+      ∀ (n : ℕ),
+        (dest_nadd x (n + (1 : ℕ)), dest_nadd x n).1 - (dest_nadd x (n + (1 : ℕ)), dest_nadd x n).2 +
+            ((dest_nadd x (n + (1 : ℕ)), dest_nadd x n).2 - (dest_nadd x (n + (1 : ℕ)), dest_nadd x n).1) ≤
+          B
+
+axiom hol_NADD_DIST_LEMMA : 
+  ∀ (x : nadd),
+    ∃ (B : ℕ),
+      ∀ (m n : ℕ),
+        (dest_nadd x (m + n), dest_nadd x m).1 - (dest_nadd x (m + n), dest_nadd x m).2 +
+            ((dest_nadd x (m + n), dest_nadd x m).2 - (dest_nadd x (m + n), dest_nadd x m).1) ≤
+          B * n
+
+axiom hol_NADD_DIST : 
+  ∀ (x : nadd),
+    ∃ (B : ℕ),
+      ∀ (m n : ℕ),
+        (dest_nadd x m, dest_nadd x n).1 - (dest_nadd x m, dest_nadd x n).2 +
+            ((dest_nadd x m, dest_nadd x n).2 - (dest_nadd x m, dest_nadd x n).1) ≤
+          B * ((m, n).1 - (m, n).2 + ((m, n).2 - (m, n).1))
+
+axiom hol_NADD_ALTMUL : 
+  ∀ (x y : nadd),
+    ∃ (A : ℕ) (B : ℕ),
+      ∀ (n : ℕ),
+        (n * dest_nadd x (dest_nadd y n), dest_nadd x n * dest_nadd y n).1 -
+              (n * dest_nadd x (dest_nadd y n), dest_nadd x n * dest_nadd y n).2 +
+            ((n * dest_nadd x (dest_nadd y n), dest_nadd x n * dest_nadd y n).2 -
+              (n * dest_nadd x (dest_nadd y n), dest_nadd x n * dest_nadd y n).1) ≤
+          A * n + B
+
+axiom hol_nadd_eq : 
+  ∀ (x y : nadd),
+    nadd_eq x y =
+      ∃ (B : ℕ),
+        ∀ (n : ℕ),
+          (dest_nadd x n, dest_nadd y n).1 - (dest_nadd x n, dest_nadd y n).2 +
+              ((dest_nadd x n, dest_nadd y n).2 - (dest_nadd x n, dest_nadd y n).1) ≤
+            B
+
+axiom hol_NADD_EQ_REFL : 
+  ∀ (x : nadd), nadd_eq x x
+
+axiom hol_NADD_EQ_SYM : 
+  ∀ (x y : nadd), nadd_eq x y = nadd_eq y x
+
+axiom hol_NADD_EQ_TRANS : 
+  ∀ (x y z : nadd), nadd_eq x y ∧ nadd_eq y z → nadd_eq x z
+
+axiom hol_nadd_of_num : 
+  ∀ (k : ℕ), nadd_of_num k = mk_nadd fun (n : ℕ) ↦ k * n
+
+axiom hol_NADD_OF_NUM : 
+  ∀ (k : ℕ), dest_nadd (nadd_of_num k) = fun (n : ℕ) ↦ k * n
+
+axiom hol_NADD_OF_NUM_WELLDEF : 
+  ∀ (m n : ℕ), m = n → nadd_eq (nadd_of_num m) (nadd_of_num n)
+
+axiom hol_NADD_OF_NUM_EQ : 
+  ∀ (m n : ℕ), nadd_eq (nadd_of_num m) (nadd_of_num n) = (m = n)
+
+axiom hol_nadd_le : 
+  ∀ (x y : nadd), nadd_le x y = ∃ (B : ℕ), ∀ (n : ℕ), dest_nadd x n ≤ dest_nadd y n + B
+
+axiom hol_NADD_LE_WELLDEF_LEMMA : 
+  ∀ (x x' y y' : nadd), nadd_eq x x' ∧ nadd_eq y y' ∧ nadd_le x y → nadd_le x' y'
+
+axiom hol_NADD_LE_WELLDEF : 
+  ∀ (x x' y y' : nadd), nadd_eq x x' ∧ nadd_eq y y' → nadd_le x y = nadd_le x' y'
+
+axiom hol_NADD_LE_REFL : 
+  ∀ (x : nadd), nadd_le x x
+
+axiom hol_NADD_LE_TRANS : 
+  ∀ (x y z : nadd), nadd_le x y ∧ nadd_le y z → nadd_le x z
+
+axiom hol_NADD_LE_ANTISYM : 
+  ∀ (x y : nadd), (nadd_le x y ∧ nadd_le y x) = nadd_eq x y
+
+axiom hol_NADD_LE_TOTAL_LEMMA : 
+  ∀ (x y : nadd), ¬nadd_le x y → ∀ (B : ℕ), ∃ (n : ℕ), ¬n = (0 : ℕ) ∧ dest_nadd y n + B < dest_nadd x n
+
+axiom hol_NADD_LE_TOTAL : 
+  ∀ (x y : nadd), nadd_le x y ∨ nadd_le y x
+
+axiom hol_NADD_ARCH : 
+  ∀ (x : nadd), ∃ (n : ℕ), nadd_le x (nadd_of_num n)
+
+axiom hol_NADD_OF_NUM_LE : 
+  ∀ (m n : ℕ), nadd_le (nadd_of_num m) (nadd_of_num n) = (m ≤ n)
+
+axiom hol_nadd_add : 
+  ∀ (x y : nadd), nadd_add x y = mk_nadd fun (n : ℕ) ↦ dest_nadd x n + dest_nadd y n
+
+axiom hol_NADD_ADD : 
+  ∀ (x y : nadd), dest_nadd (nadd_add x y) = fun (n : ℕ) ↦ dest_nadd x n + dest_nadd y n
+
+axiom hol_NADD_ADD_WELLDEF : 
+  ∀ (x x' y y' : nadd), nadd_eq x x' ∧ nadd_eq y y' → nadd_eq (nadd_add x y) (nadd_add x' y')
+
+axiom hol_NADD_ADD_SYM : 
+  ∀ (x y : nadd), nadd_eq (nadd_add x y) (nadd_add y x)
+
+axiom hol_NADD_ADD_ASSOC : 
+  ∀ (x y z : nadd), nadd_eq (nadd_add x (nadd_add y z)) (nadd_add (nadd_add x y) z)
+
+axiom hol_NADD_ADD_LID : 
+  ∀ (x : nadd), nadd_eq (nadd_add (nadd_of_num (0 : ℕ)) x) x
+
+axiom hol_NADD_ADD_LCANCEL : 
+  ∀ (x y z : nadd), nadd_eq (nadd_add x y) (nadd_add x z) → nadd_eq y z
+
+axiom hol_NADD_LE_ADD : 
+  ∀ (x y : nadd), nadd_le x (nadd_add x y)
+
+axiom hol_NADD_LE_EXISTS : 
+  ∀ (x y : nadd), nadd_le x y → ∃ (d : nadd), nadd_eq y (nadd_add x d)
+
+axiom hol_NADD_OF_NUM_ADD : 
+  ∀ (m n : ℕ), nadd_eq (nadd_add (nadd_of_num m) (nadd_of_num n)) (nadd_of_num (m + n))
+
+axiom hol_nadd_mul : 
+  ∀ (x y : nadd), nadd_mul x y = mk_nadd fun (n : ℕ) ↦ dest_nadd x (dest_nadd y n)
+
+axiom hol_NADD_MUL : 
+  ∀ (x y : nadd), dest_nadd (nadd_mul x y) = fun (n : ℕ) ↦ dest_nadd x (dest_nadd y n)
+
+axiom hol_NADD_MUL_SYM : 
+  ∀ (x y : nadd), nadd_eq (nadd_mul x y) (nadd_mul y x)
+
+axiom hol_NADD_MUL_ASSOC : 
+  ∀ (x y z : nadd), nadd_eq (nadd_mul x (nadd_mul y z)) (nadd_mul (nadd_mul x y) z)
+
+axiom hol_NADD_MUL_LID : 
+  ∀ (x : nadd), nadd_eq (nadd_mul (nadd_of_num ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) x) x
+
+axiom hol_NADD_LDISTRIB : 
+  ∀ (x y z : nadd), nadd_eq (nadd_mul x (nadd_add y z)) (nadd_add (nadd_mul x y) (nadd_mul x z))
+
+axiom hol_NADD_MUL_WELLDEF_LEMMA : 
+  ∀ (x y y' : nadd), nadd_eq y y' → nadd_eq (nadd_mul x y) (nadd_mul x y')
+
+axiom hol_NADD_MUL_WELLDEF : 
+  ∀ (x x' y y' : nadd), nadd_eq x x' ∧ nadd_eq y y' → nadd_eq (nadd_mul x y) (nadd_mul x' y')
+
+axiom hol_NADD_OF_NUM_MUL : 
+  ∀ (m n : ℕ), nadd_eq (nadd_mul (nadd_of_num m) (nadd_of_num n)) (nadd_of_num (m * n))
+
+axiom hol_NADD_LE_0 : 
+  ∀ (x : nadd), nadd_le (nadd_of_num (0 : ℕ)) x
+
+axiom hol_NADD_EQ_IMP_LE : 
+  ∀ (x y : nadd), nadd_eq x y → nadd_le x y
+
+axiom hol_NADD_LE_LMUL : 
+  ∀ (x y z : nadd), nadd_le y z → nadd_le (nadd_mul x y) (nadd_mul x z)
+
+axiom hol_NADD_LE_RMUL : 
+  ∀ (x y z : nadd), nadd_le x y → nadd_le (nadd_mul x z) (nadd_mul y z)
+
+axiom hol_NADD_LE_RADD : 
+  ∀ (x y z : nadd), nadd_le (nadd_add x z) (nadd_add y z) = nadd_le x y
+
+axiom hol_NADD_LE_LADD : 
+  ∀ (x y z : nadd), nadd_le (nadd_add x y) (nadd_add x z) = nadd_le y z
+
+axiom hol_NADD_RDISTRIB : 
+  ∀ (x y z : nadd), nadd_eq (nadd_mul (nadd_add x y) z) (nadd_add (nadd_mul x z) (nadd_mul y z))
+
+axiom hol_NADD_ARCH_MULT : 
+  ∀ (x : nadd) (k : ℕ),
+    ¬nadd_eq x (nadd_of_num (0 : ℕ)) → ∃ (N' : ℕ), nadd_le (nadd_of_num k) (nadd_mul (nadd_of_num N') x)
+
+axiom hol_NADD_ARCH_ZERO : 
+  ∀ (x k : nadd), (∀ (n : ℕ), nadd_le (nadd_mul (nadd_of_num n) x) k) → nadd_eq x (nadd_of_num (0 : ℕ))
+
+axiom hol_NADD_ARCH_LEMMA : 
+  ∀ (x y z : nadd),
+    (∀ (n : ℕ), nadd_le (nadd_mul (nadd_of_num n) x) (nadd_add (nadd_mul (nadd_of_num n) y) z)) → nadd_le x y
+
+axiom hol_NADD_COMPLETE : 
+  ∀ (P : Set nadd),
+    ((∃ (x : nadd), P x) ∧ ∃ (M : nadd), ∀ (x : nadd), P x → nadd_le x M) →
+      ∃ (M : nadd), (∀ (x : nadd), P x → nadd_le x M) ∧ ∀ (M' : nadd), (∀ (x : nadd), P x → nadd_le x M') → nadd_le M M'
+
+axiom hol_NADD_UBOUND : 
+  ∀ (x : nadd), ∃ (B : ℕ) (N' : ℕ), ∀ (n : ℕ), N' ≤ n → dest_nadd x n ≤ B * n
+
+axiom hol_NADD_NONZERO : 
+  ∀ (x : nadd), ¬nadd_eq x (nadd_of_num (0 : ℕ)) → ∃ (N' : ℕ), ∀ (n : ℕ), N' ≤ n → ¬dest_nadd x n = (0 : ℕ)
+
+axiom hol_NADD_LBOUND : 
+  ∀ (x : nadd), ¬nadd_eq x (nadd_of_num (0 : ℕ)) → ∃ (A : ℕ) (N' : ℕ), ∀ (n : ℕ), N' ≤ n → n ≤ A * dest_nadd x n
+
+axiom hol_nadd_rinv : 
+  ∀ (x : nadd), nadd_rinv x = fun (n : ℕ) ↦ n * n / dest_nadd x n
+
+axiom hol_NADD_MUL_LINV_LEMMA0 : 
+  ∀ (x : nadd), ¬nadd_eq x (nadd_of_num (0 : ℕ)) → ∃ (A : ℕ) (B : ℕ), ∀ (n : ℕ), nadd_rinv x n ≤ A * n + B
+
+axiom hol_NADD_MUL_LINV_LEMMA1 : 
+  ∀ (x : nadd) (n : ℕ),
+    ¬dest_nadd x n = (0 : ℕ) →
+      (dest_nadd x n * nadd_rinv x n, n * n).1 - (dest_nadd x n * nadd_rinv x n, n * n).2 +
+          ((dest_nadd x n * nadd_rinv x n, n * n).2 - (dest_nadd x n * nadd_rinv x n, n * n).1) ≤
+        dest_nadd x n
+
+axiom hol_NADD_MUL_LINV_LEMMA2 : 
+  ∀ (x : nadd),
+    ¬nadd_eq x (nadd_of_num (0 : ℕ)) →
+      ∃ (N' : ℕ),
+        ∀ (n : ℕ),
+          N' ≤ n →
+            (dest_nadd x n * nadd_rinv x n, n * n).1 - (dest_nadd x n * nadd_rinv x n, n * n).2 +
+                ((dest_nadd x n * nadd_rinv x n, n * n).2 - (dest_nadd x n * nadd_rinv x n, n * n).1) ≤
+              dest_nadd x n
+
+axiom hol_NADD_MUL_LINV_LEMMA3 : 
+  ∀ (x : nadd),
+    ¬nadd_eq x (nadd_of_num (0 : ℕ)) →
+      ∃ (N' : ℕ),
+        ∀ (m n : ℕ),
+          N' ≤ n →
+            (m * (dest_nadd x m * (dest_nadd x n * nadd_rinv x n)), m * (dest_nadd x m * (n * n))).1 -
+                  (m * (dest_nadd x m * (dest_nadd x n * nadd_rinv x n)), m * (dest_nadd x m * (n * n))).2 +
+                ((m * (dest_nadd x m * (dest_nadd x n * nadd_rinv x n)), m * (dest_nadd x m * (n * n))).2 -
+                  (m * (dest_nadd x m * (dest_nadd x n * nadd_rinv x n)), m * (dest_nadd x m * (n * n))).1) ≤
+              m * (dest_nadd x m * dest_nadd x n)
+
+axiom hol_NADD_MUL_LINV_LEMMA4 : 
+  ∀ (x : nadd),
+    ¬nadd_eq x (nadd_of_num (0 : ℕ)) →
+      ∃ (N' : ℕ),
+        ∀ (m n : ℕ),
+          N' ≤ m ∧ N' ≤ n →
+            dest_nadd x m * dest_nadd x n *
+                ((m * nadd_rinv x n, n * nadd_rinv x m).1 - (m * nadd_rinv x n, n * nadd_rinv x m).2 +
+                  ((m * nadd_rinv x n, n * nadd_rinv x m).2 - (m * nadd_rinv x n, n * nadd_rinv x m).1)) ≤
+              m * n *
+                  ((m * dest_nadd x n, n * dest_nadd x m).1 - (m * dest_nadd x n, n * dest_nadd x m).2 +
+                    ((m * dest_nadd x n, n * dest_nadd x m).2 - (m * dest_nadd x n, n * dest_nadd x m).1)) +
+                dest_nadd x m * dest_nadd x n * (m + n)
+
+axiom hol_NADD_MUL_LINV_LEMMA5 : 
+  ∀ (x : nadd),
+    ¬nadd_eq x (nadd_of_num (0 : ℕ)) →
+      ∃ (B : ℕ) (N' : ℕ),
+        ∀ (m n : ℕ),
+          N' ≤ m ∧ N' ≤ n →
+            dest_nadd x m * dest_nadd x n *
+                ((m * nadd_rinv x n, n * nadd_rinv x m).1 - (m * nadd_rinv x n, n * nadd_rinv x m).2 +
+                  ((m * nadd_rinv x n, n * nadd_rinv x m).2 - (m * nadd_rinv x n, n * nadd_rinv x m).1)) ≤
+              B * (m * n * (m + n))
+
+axiom hol_NADD_MUL_LINV_LEMMA6 : 
+  ∀ (x : nadd),
+    ¬nadd_eq x (nadd_of_num (0 : ℕ)) →
+      ∃ (B : ℕ) (N' : ℕ),
+        ∀ (m n : ℕ),
+          N' ≤ m ∧ N' ≤ n →
+            m * n *
+                ((m * nadd_rinv x n, n * nadd_rinv x m).1 - (m * nadd_rinv x n, n * nadd_rinv x m).2 +
+                  ((m * nadd_rinv x n, n * nadd_rinv x m).2 - (m * nadd_rinv x n, n * nadd_rinv x m).1)) ≤
+              B * (m * n * (m + n))
+
+axiom hol_NADD_MUL_LINV_LEMMA7 : 
+  ∀ (x : nadd),
+    ¬nadd_eq x (nadd_of_num (0 : ℕ)) →
+      ∃ (B : ℕ) (N' : ℕ),
+        ∀ (m n : ℕ),
+          N' ≤ m ∧ N' ≤ n →
+            (m * nadd_rinv x n, n * nadd_rinv x m).1 - (m * nadd_rinv x n, n * nadd_rinv x m).2 +
+                ((m * nadd_rinv x n, n * nadd_rinv x m).2 - (m * nadd_rinv x n, n * nadd_rinv x m).1) ≤
+              B * (m + n)
+
+axiom hol_NADD_MUL_LINV_LEMMA7a : 
+  ∀ (x : nadd),
+    ¬nadd_eq x (nadd_of_num (0 : ℕ)) →
+      ∀ (N' : ℕ),
+        ∃ (A : ℕ) (B : ℕ),
+          ∀ (m n : ℕ),
+            m ≤ N' →
+              (m * nadd_rinv x n, n * nadd_rinv x m).1 - (m * nadd_rinv x n, n * nadd_rinv x m).2 +
+                  ((m * nadd_rinv x n, n * nadd_rinv x m).2 - (m * nadd_rinv x n, n * nadd_rinv x m).1) ≤
+                A * n + B
+
+axiom hol_NADD_MUL_LINV_LEMMA8 : 
+  ∀ (x : nadd),
+    ¬nadd_eq x (nadd_of_num (0 : ℕ)) →
+      ∃ (B : ℕ),
+        ∀ (m n : ℕ),
+          (m * nadd_rinv x n, n * nadd_rinv x m).1 - (m * nadd_rinv x n, n * nadd_rinv x m).2 +
+              ((m * nadd_rinv x n, n * nadd_rinv x m).2 - (m * nadd_rinv x n, n * nadd_rinv x m).1) ≤
+            B * (m + n)
+
+axiom hol_nadd_inv : 
+  ∀ (x : nadd), nadd_inv x = if nadd_eq x (nadd_of_num (0 : ℕ)) then nadd_of_num (0 : ℕ) else mk_nadd (nadd_rinv x)
+
+axiom hol_NADD_INV : 
+  ∀ (x : nadd), dest_nadd (nadd_inv x) = if nadd_eq x (nadd_of_num (0 : ℕ)) then fun (n : ℕ) ↦ (0 : ℕ) else nadd_rinv x
+
+axiom hol_NADD_MUL_LINV : 
+  ∀ (x : nadd),
+    ¬nadd_eq x (nadd_of_num (0 : ℕ)) → nadd_eq (nadd_mul (nadd_inv x) x) (nadd_of_num ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))
+
+axiom hol_NADD_INV_0 : 
+  nadd_eq (nadd_inv (nadd_of_num (0 : ℕ))) (nadd_of_num (0 : ℕ))
+
+axiom hol_NADD_INV_WELLDEF : 
+  ∀ (x y : nadd), nadd_eq x y → nadd_eq (nadd_inv x) (nadd_inv y)
+
+axiom hol_HREAL_OF_NUM_EQ : 
+  ∀ (m n : ℕ), (hreal_of_num m = hreal_of_num n) = (m = n)
+
+axiom hol_HREAL_OF_NUM_LE : 
+  ∀ (m n : ℕ), hreal_le (hreal_of_num m) (hreal_of_num n) = (m ≤ n)
+
+axiom hol_HREAL_OF_NUM_ADD : 
+  ∀ (m n : ℕ), hreal_add (hreal_of_num m) (hreal_of_num n) = hreal_of_num (m + n)
+
+axiom hol_HREAL_OF_NUM_MUL : 
+  ∀ (m n : ℕ), hreal_mul (hreal_of_num m) (hreal_of_num n) = hreal_of_num (m * n)
+
+axiom hol_HREAL_LE_REFL : 
+  ∀ (x : hreal), hreal_le x x
+
+axiom hol_HREAL_LE_TRANS : 
+  ∀ (x y z : hreal), hreal_le x y ∧ hreal_le y z → hreal_le x z
+
+axiom hol_HREAL_LE_ANTISYM : 
+  ∀ (x y : hreal), (hreal_le x y ∧ hreal_le y x) = (x = y)
+
+axiom hol_HREAL_LE_TOTAL : 
+  ∀ (x y : hreal), hreal_le x y ∨ hreal_le y x
+
+axiom hol_HREAL_LE_ADD : 
+  ∀ (x y : hreal), hreal_le x (hreal_add x y)
+
+axiom hol_HREAL_LE_EXISTS : 
+  ∀ (x y : hreal), hreal_le x y → ∃ (d : hreal), y = hreal_add x d
+
+axiom hol_HREAL_ARCH : 
+  ∀ (x : hreal), ∃ (n : ℕ), hreal_le x (hreal_of_num n)
+
+axiom hol_HREAL_ADD_SYM : 
+  ∀ (x y : hreal), hreal_add x y = hreal_add y x
+
+axiom hol_HREAL_ADD_ASSOC : 
+  ∀ (x y z : hreal), hreal_add x (hreal_add y z) = hreal_add (hreal_add x y) z
+
+axiom hol_HREAL_ADD_LID : 
+  ∀ (x : hreal), hreal_add (hreal_of_num (0 : ℕ)) x = x
+
+axiom hol_HREAL_ADD_LCANCEL : 
+  ∀ (x y z : hreal), hreal_add x y = hreal_add x z → y = z
+
+axiom hol_HREAL_MUL_SYM : 
+  ∀ (x y : hreal), hreal_mul x y = hreal_mul y x
+
+axiom hol_HREAL_MUL_ASSOC : 
+  ∀ (x y z : hreal), hreal_mul x (hreal_mul y z) = hreal_mul (hreal_mul x y) z
+
+axiom hol_HREAL_MUL_LID : 
+  ∀ (x : hreal), hreal_mul (hreal_of_num ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) x = x
+
+axiom hol_HREAL_ADD_LDISTRIB : 
+  ∀ (x y z : hreal), hreal_mul x (hreal_add y z) = hreal_add (hreal_mul x y) (hreal_mul x z)
+
+axiom hol_HREAL_MUL_LINV : 
+  ∀ (x : hreal), ¬x = hreal_of_num (0 : ℕ) → hreal_mul (hreal_inv x) x = hreal_of_num ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_HREAL_INV_0 : 
+  hreal_inv (hreal_of_num (0 : ℕ)) = hreal_of_num (0 : ℕ)
+
+axiom hol_HREAL_LE_EXISTS_DEF : 
+  ∀ (m n : hreal), hreal_le m n = ∃ (d : hreal), n = hreal_add m d
+
+axiom hol_HREAL_EQ_ADD_LCANCEL : 
+  ∀ (m n p : hreal), (hreal_add m n = hreal_add m p) = (n = p)
+
+axiom hol_HREAL_EQ_ADD_RCANCEL : 
+  ∀ (m n p : hreal), (hreal_add m p = hreal_add n p) = (m = n)
+
+axiom hol_HREAL_LE_ADD_LCANCEL : 
+  ∀ (m n p : hreal), hreal_le (hreal_add m n) (hreal_add m p) = hreal_le n p
+
+axiom hol_HREAL_LE_ADD_RCANCEL : 
+  ∀ (m n p : hreal), hreal_le (hreal_add m p) (hreal_add n p) = hreal_le m n
+
+axiom hol_HREAL_ADD_RID : 
+  ∀ (n : hreal), hreal_add n (hreal_of_num (0 : ℕ)) = n
+
+axiom hol_HREAL_ADD_RDISTRIB : 
+  ∀ (m n p : hreal), hreal_mul (hreal_add m n) p = hreal_add (hreal_mul m p) (hreal_mul n p)
+
+axiom hol_HREAL_MUL_LZERO : 
+  ∀ (m : hreal), hreal_mul (hreal_of_num (0 : ℕ)) m = hreal_of_num (0 : ℕ)
+
+axiom hol_HREAL_MUL_RZERO : 
+  ∀ (m : hreal), hreal_mul m (hreal_of_num (0 : ℕ)) = hreal_of_num (0 : ℕ)
+
+axiom hol_HREAL_ADD_AC : 
+  ∀ (n m p : hreal),
+    hreal_add m n = hreal_add n m ∧
+      hreal_add (hreal_add m n) p = hreal_add m (hreal_add n p) ∧
+        hreal_add m (hreal_add n p) = hreal_add n (hreal_add m p)
+
+axiom hol_HREAL_LE_ADD2 : 
+  ∀ (a b c d : hreal), hreal_le a b ∧ hreal_le c d → hreal_le (hreal_add a c) (hreal_add b d)
+
+axiom hol_HREAL_LE_MUL_RCANCEL_IMP : 
+  ∀ (a b c : hreal), hreal_le a b → hreal_le (hreal_mul a c) (hreal_mul b c)
+
+axiom hol_treal_of_num : 
+  ∀ (n : ℕ), treal_of_num n = (hreal_of_num n, hreal_of_num (0 : ℕ))
+
+axiom hol_treal_neg : 
+  ∀ (y x : hreal), treal_neg (x, y) = (y, x)
+
+axiom hol_treal_add : 
+  ∀ (x1 x2 y1 y2 : hreal), treal_add (x1, y1) (x2, y2) = (hreal_add x1 x2, hreal_add y1 y2)
+
+axiom hol_treal_mul : 
+  ∀ (x1 y2 y1 x2 : hreal),
+    treal_mul (x1, y1) (x2, y2) =
+      (hreal_add (hreal_mul x1 x2) (hreal_mul y1 y2), hreal_add (hreal_mul x1 y2) (hreal_mul y1 x2))
+
+axiom hol_treal_le : 
+  ∀ (x1 y2 x2 y1 : hreal), treal_le (x1, y1) (x2, y2) = hreal_le (hreal_add x1 y2) (hreal_add x2 y1)
+
+axiom hol_treal_inv : 
+  ∀ (y x : hreal),
+    treal_inv (x, y) =
+      if x = y then (hreal_of_num (0 : ℕ), hreal_of_num (0 : ℕ))
+      else
+        if hreal_le y x then (hreal_inv (Classical.epsilon fun (d : hreal) ↦ x = hreal_add y d), hreal_of_num (0 : ℕ))
+        else (hreal_of_num (0 : ℕ), hreal_inv (Classical.epsilon fun (d : hreal) ↦ y = hreal_add x d))
+
+axiom hol_treal_eq : 
+  ∀ (x1 y2 x2 y1 : hreal), treal_eq (x1, y1) (x2, y2) = (hreal_add x1 y2 = hreal_add x2 y1)
+
+axiom hol_TREAL_EQ_REFL : 
+  ∀ (x : hreal × hreal), treal_eq x x
+
+axiom hol_TREAL_EQ_SYM : 
+  ∀ (x y : hreal × hreal), treal_eq x y = treal_eq y x
+
+axiom hol_TREAL_EQ_TRANS : 
+  ∀ (x y z : hreal × hreal), treal_eq x y ∧ treal_eq y z → treal_eq x z
+
+axiom hol_TREAL_EQ_AP : 
+  ∀ (x y : hreal × hreal), x = y → treal_eq x y
+
+axiom hol_TREAL_OF_NUM_EQ : 
+  ∀ (m n : ℕ), treal_eq (treal_of_num m) (treal_of_num n) = (m = n)
+
+axiom hol_TREAL_OF_NUM_LE : 
+  ∀ (m n : ℕ), treal_le (treal_of_num m) (treal_of_num n) = (m ≤ n)
+
+axiom hol_TREAL_OF_NUM_ADD : 
+  ∀ (m n : ℕ), treal_eq (treal_add (treal_of_num m) (treal_of_num n)) (treal_of_num (m + n))
+
+axiom hol_TREAL_OF_NUM_MUL : 
+  ∀ (m n : ℕ), treal_eq (treal_mul (treal_of_num m) (treal_of_num n)) (treal_of_num (m * n))
+
+axiom hol_TREAL_ADD_SYM_EQ : 
+  ∀ (x y : hreal × hreal), treal_add x y = treal_add y x
+
+axiom hol_TREAL_MUL_SYM_EQ : 
+  ∀ (x y : hreal × hreal), treal_mul x y = treal_mul y x
+
+axiom hol_TREAL_ADD_SYM : 
+  ∀ (x y : hreal × hreal), treal_eq (treal_add x y) (treal_add y x)
+
+axiom hol_TREAL_ADD_ASSOC : 
+  ∀ (x y z : hreal × hreal), treal_eq (treal_add x (treal_add y z)) (treal_add (treal_add x y) z)
+
+axiom hol_TREAL_ADD_LID : 
+  ∀ (x : hreal × hreal), treal_eq (treal_add (treal_of_num (0 : ℕ)) x) x
+
+axiom hol_TREAL_ADD_LINV : 
+  ∀ (x : hreal × hreal), treal_eq (treal_add (treal_neg x) x) (treal_of_num (0 : ℕ))
+
+axiom hol_TREAL_MUL_SYM : 
+  ∀ (x y : hreal × hreal), treal_eq (treal_mul x y) (treal_mul y x)
+
+axiom hol_TREAL_MUL_ASSOC : 
+  ∀ (x y z : hreal × hreal), treal_eq (treal_mul x (treal_mul y z)) (treal_mul (treal_mul x y) z)
+
+axiom hol_TREAL_MUL_LID : 
+  ∀ (x : hreal × hreal), treal_eq (treal_mul (treal_of_num ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) x) x
+
+axiom hol_TREAL_ADD_LDISTRIB : 
+  ∀ (x y z : hreal × hreal), treal_eq (treal_mul x (treal_add y z)) (treal_add (treal_mul x y) (treal_mul x z))
+
+axiom hol_TREAL_LE_REFL : 
+  ∀ (x : hreal × hreal), treal_le x x
+
+axiom hol_TREAL_LE_ANTISYM : 
+  ∀ (x y : hreal × hreal), (treal_le x y ∧ treal_le y x) = treal_eq x y
+
+axiom hol_TREAL_LE_TRANS : 
+  ∀ (x y z : hreal × hreal), treal_le x y ∧ treal_le y z → treal_le x z
+
+axiom hol_TREAL_LE_TOTAL : 
+  ∀ (x y : hreal × hreal), treal_le x y ∨ treal_le y x
+
+axiom hol_TREAL_LE_LADD_IMP : 
+  ∀ (x y z : hreal × hreal), treal_le y z → treal_le (treal_add x y) (treal_add x z)
+
+axiom hol_TREAL_LE_MUL : 
+  ∀ (x y : hreal × hreal),
+    treal_le (treal_of_num (0 : ℕ)) x ∧ treal_le (treal_of_num (0 : ℕ)) y →
+      treal_le (treal_of_num (0 : ℕ)) (treal_mul x y)
+
+axiom hol_TREAL_INV_0 : 
+  treal_eq (treal_inv (treal_of_num (0 : ℕ))) (treal_of_num (0 : ℕ))
+
+axiom hol_TREAL_MUL_LINV : 
+  ∀ (x : hreal × hreal),
+    ¬treal_eq x (treal_of_num (0 : ℕ)) →
+      treal_eq (treal_mul (treal_inv x) x) (treal_of_num ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))
+
+axiom hol_TREAL_OF_NUM_WELLDEF : 
+  ∀ (m n : ℕ), m = n → treal_eq (treal_of_num m) (treal_of_num n)
+
+axiom hol_TREAL_NEG_WELLDEF : 
+  ∀ (x1 x2 : hreal × hreal), treal_eq x1 x2 → treal_eq (treal_neg x1) (treal_neg x2)
+
+axiom hol_TREAL_ADD_WELLDEFR : 
+  ∀ (x1 x2 y : hreal × hreal), treal_eq x1 x2 → treal_eq (treal_add x1 y) (treal_add x2 y)
+
+axiom hol_TREAL_ADD_WELLDEF : 
+  ∀ (x1 x2 y1 y2 : hreal × hreal), treal_eq x1 x2 ∧ treal_eq y1 y2 → treal_eq (treal_add x1 y1) (treal_add x2 y2)
+
+axiom hol_TREAL_MUL_WELLDEFR : 
+  ∀ (x1 x2 y : hreal × hreal), treal_eq x1 x2 → treal_eq (treal_mul x1 y) (treal_mul x2 y)
+
+axiom hol_TREAL_MUL_WELLDEF : 
+  ∀ (x1 x2 y1 y2 : hreal × hreal), treal_eq x1 x2 ∧ treal_eq y1 y2 → treal_eq (treal_mul x1 y1) (treal_mul x2 y2)
+
+axiom hol_TREAL_EQ_IMP_LE : 
+  ∀ (x y : hreal × hreal), treal_eq x y → treal_le x y
+
+axiom hol_TREAL_LE_WELLDEF : 
+  ∀ (x1 x2 y1 y2 : hreal × hreal), treal_eq x1 x2 ∧ treal_eq y1 y2 → treal_le x1 y1 = treal_le x2 y2
+
+axiom hol_TREAL_INV_WELLDEF : 
+  ∀ (x y : hreal × hreal), treal_eq x y → treal_eq (treal_inv x) (treal_inv y)
+
+axiom hol_REAL_ADD_SYM : 
+  ∀ (x y : ℝ), x + y = y + x
+
+axiom hol_REAL_ADD_ASSOC : 
+  ∀ (x y z : ℝ), x + (y + z) = x + y + z
+
+axiom hol_REAL_ADD_LID : 
+  ∀ (x : ℝ), ↑(0 : ℕ) + x = x
+
+axiom hol_REAL_ADD_LINV : 
+  ∀ (x : ℝ), -x + x = ↑(0 : ℕ)
+
+axiom hol_REAL_MUL_SYM : 
+  ∀ (x y : ℝ), x * y = y * x
+
+axiom hol_REAL_MUL_ASSOC : 
+  ∀ (x y z : ℝ), x * (y * z) = x * y * z
+
+axiom hol_REAL_MUL_LID : 
+  ∀ (x : ℝ), ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) * x = x
+
+axiom hol_REAL_ADD_LDISTRIB : 
+  ∀ (x y z : ℝ), x * (y + z) = x * y + x * z
+
+axiom hol_REAL_LE_REFL : 
+  ∀ (x : ℝ), x ≤ x
+
+axiom hol_REAL_LE_ANTISYM : 
+  ∀ (x y : ℝ), (x ≤ y ∧ y ≤ x) = (x = y)
+
+axiom hol_REAL_LE_TRANS : 
+  ∀ (x y z : ℝ), x ≤ y ∧ y ≤ z → x ≤ z
+
+axiom hol_REAL_LE_TOTAL : 
+  ∀ (x y : ℝ), x ≤ y ∨ y ≤ x
+
+axiom hol_REAL_LE_LADD_IMP : 
+  ∀ (x y z : ℝ), y ≤ z → x + y ≤ x + z
+
+axiom hol_REAL_LE_MUL : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) ≤ x ∧ ↑(0 : ℕ) ≤ y → ↑(0 : ℕ) ≤ x * y
+
+axiom hol_REAL_INV_0 : 
+  (↑(0 : ℕ) : ℝ)⁻¹ = (↑(0 : ℕ) : ℝ)
+
+axiom hol_REAL_MUL_LINV : 
+  ∀ (x : ℝ), ¬x = ↑(0 : ℕ) → x⁻¹ * x = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_REAL_OF_NUM_EQ : 
+  ∀ (m n : ℕ), ((↑m : ℝ) = (↑n : ℝ)) = (m = n)
+
+axiom hol_REAL_OF_NUM_LE : 
+  ∀ (m n : ℕ), ((↑m : ℝ) ≤ (↑n : ℝ)) = (m ≤ n)
+
+axiom hol_REAL_OF_NUM_ADD : 
+  ∀ (m n : ℕ), (↑m : ℝ) + (↑n : ℝ) = (↑(m + n) : ℝ)
+
+axiom hol_REAL_OF_NUM_MUL : 
+  ∀ (m n : ℕ), (↑m : ℝ) * (↑n : ℝ) = (↑(m * n) : ℝ)
+
+axiom hol_real_sub : 
+  ∀ (x y : ℝ), x - y = x + -y
+
+axiom hol_real_lt : 
+  ∀ (y x : ℝ), (x < y) = ¬y ≤ x
+
+axiom hol_real_ge : 
+  ∀ (y x : ℝ), (x ≥ y) = (y ≤ x)
+
+axiom hol_real_gt : 
+  ∀ (y x : ℝ), (x > y) = (y < x)
+
+axiom hol_real_abs : 
+  ∀ (x : ℝ), |(x)| = if ↑(0 : ℕ) ≤ x then x else -x
+
+axiom hol_real_pow : 
+  ∀ (x : ℝ), x ^ (0 : ℕ) = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ∧ ∀ (n : ℕ), x ^ (n + (1 : ℕ)) = x * x ^ n
+
+axiom hol_real_div : 
+  ∀ (x y : ℝ), x / y = x * y⁻¹
+
+axiom hol_real_max : 
+  ∀ (n m : ℝ), max m n = if m ≤ n then n else m
+
+axiom hol_real_min : 
+  ∀ (m n : ℝ), min m n = if m ≤ n then m else n
+
+axiom hol_REAL_HREAL_LEMMA1 : 
+  ∃ (r : hreal → ℝ), (∀ (x : ℝ), (↑(0 : ℕ) ≤ x) = ∃ (y : hreal), x = r y) ∧ ∀ (y z : hreal), hreal_le y z = (r y ≤ r z)
+
+axiom hol_REAL_HREAL_LEMMA2 : 
+  ∃ (h : ℝ → hreal) (r : hreal → ℝ),
+    (∀ (x : hreal), h (r x) = x) ∧
+      (∀ (x : ℝ), ↑(0 : ℕ) ≤ x → r (h x) = x) ∧
+        (∀ (x : hreal), ↑(0 : ℕ) ≤ r x) ∧ ∀ (x y : hreal), hreal_le x y = (r x ≤ r y)
+
+axiom hol_REAL_COMPLETE_SOMEPOS : 
+  ∀ (P : Set ℝ),
+    ((∃ (x : ℝ), P x ∧ ↑(0 : ℕ) ≤ x) ∧ ∃ (M : ℝ), ∀ (x : ℝ), P x → x ≤ M) →
+      ∃ (M : ℝ), (∀ (x : ℝ), P x → x ≤ M) ∧ ∀ (M' : ℝ), (∀ (x : ℝ), P x → x ≤ M') → M ≤ M'
+
+axiom hol_REAL_COMPLETE : 
+  ∀ (P : Set ℝ),
+    ((∃ (x : ℝ), P x) ∧ ∃ (M : ℝ), ∀ (x : ℝ), P x → x ≤ M) →
+      ∃ (M : ℝ), (∀ (x : ℝ), P x → x ≤ M) ∧ ∀ (M' : ℝ), (∀ (x : ℝ), P x → x ≤ M') → M ≤ M'
+
+axiom hol_REAL_ADD_AC : 
+  ∀ (n m p : ℝ), m + n = n + m ∧ m + n + p = m + (n + p) ∧ m + (n + p) = n + (m + p)
+
+axiom hol_REAL_ADD_RINV : 
+  ∀ (x : ℝ), x + -x = ↑(0 : ℕ)
+
+axiom hol_REAL_EQ_ADD_LCANCEL : 
+  ∀ (x y z : ℝ), (x + y = x + z) = (y = z)
+
+axiom hol_REAL_EQ_ADD_RCANCEL : 
+  ∀ (x y z : ℝ), (x + z = y + z) = (x = y)
+
+axiom hol_REAL_MUL_RZERO : 
+  ∀ (x : ℝ), x * ↑(0 : ℕ) = ↑(0 : ℕ)
+
+axiom hol_REAL_MUL_LZERO : 
+  ∀ (x : ℝ), ↑(0 : ℕ) * x = ↑(0 : ℕ)
+
+axiom hol_REAL_NEG_NEG : 
+  ∀ (x : ℝ), - -x = x
+
+axiom hol_REAL_MUL_RNEG : 
+  ∀ (x y : ℝ), x * -y = -(x * y)
+
+axiom hol_REAL_MUL_LNEG : 
+  ∀ (x y : ℝ), -x * y = -(x * y)
+
+axiom hol_REAL_NEG_ADD : 
+  ∀ (x y : ℝ), -(x + y) = -x + -y
+
+axiom hol_REAL_ADD_RID : 
+  ∀ (x : ℝ), x + ↑(0 : ℕ) = x
+
+axiom hol_REAL_NEG_0 : 
+  -(↑(0 : ℕ) : ℝ) = (↑(0 : ℕ) : ℝ)
+
+axiom hol_REAL_LE_LNEG : 
+  ∀ (x y : ℝ), (-x ≤ y) = (↑(0 : ℕ) ≤ x + y)
+
+axiom hol_REAL_LE_NEG2 : 
+  ∀ (x y : ℝ), (-x ≤ -y) = (y ≤ x)
+
+axiom hol_REAL_LE_RNEG : 
+  ∀ (x y : ℝ), (x ≤ -y) = (x + y ≤ ↑(0 : ℕ))
+
+axiom hol_REAL_OF_NUM_POW : 
+  ∀ (x n : ℕ), (↑x : ℝ) ^ n = (↑(x ^ n) : ℝ)
+
+axiom hol_REAL_POW_NEG : 
+  ∀ (x : ℝ) (n : ℕ), (-x) ^ n = if Even n then x ^ n else -x ^ n
+
+axiom hol_REAL_ABS_NUM : 
+  ∀ (n : ℕ), |((↑n : ℝ))| = (↑n : ℝ)
+
+axiom hol_REAL_ABS_NEG : 
+  ∀ (x : ℝ), |(-x)| = |(x)|
+
+axiom hol_REAL_LTE_TOTAL : 
+  ∀ (x y : ℝ), x < y ∨ y ≤ x
+
+axiom hol_REAL_LET_TOTAL : 
+  ∀ (x y : ℝ), x ≤ y ∨ y < x
+
+axiom hol_REAL_LT_IMP_LE : 
+  ∀ (x y : ℝ), x < y → x ≤ y
+
+axiom hol_REAL_LTE_TRANS : 
+  ∀ (x y z : ℝ), x < y ∧ y ≤ z → x < z
+
+axiom hol_REAL_LET_TRANS : 
+  ∀ (x y z : ℝ), x ≤ y ∧ y < z → x < z
+
+axiom hol_REAL_LT_TRANS : 
+  ∀ (x y z : ℝ), x < y ∧ y < z → x < z
+
+axiom hol_REAL_LE_ADD : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) ≤ x ∧ ↑(0 : ℕ) ≤ y → ↑(0 : ℕ) ≤ x + y
+
+axiom hol_REAL_LTE_ANTISYM : 
+  ∀ (x y : ℝ), ¬(x < y ∧ y ≤ x)
+
+axiom hol_REAL_SUB_LE : 
+  ∀ (x y : ℝ), (↑(0 : ℕ) ≤ x - y) = (y ≤ x)
+
+axiom hol_REAL_NEG_SUB : 
+  ∀ (x y : ℝ), -(x - y) = y - x
+
+axiom hol_REAL_LE_LT : 
+  ∀ (x y : ℝ), (x ≤ y) = (x < y ∨ x = y)
+
+axiom hol_REAL_SUB_LT : 
+  ∀ (x y : ℝ), (↑(0 : ℕ) < x - y) = (y < x)
+
+axiom hol_REAL_NOT_LT : 
+  ∀ (x y : ℝ), (¬x < y) = (y ≤ x)
+
+axiom hol_REAL_SUB_0 : 
+  ∀ (x y : ℝ), (x - y = ↑(0 : ℕ)) = (x = y)
+
+axiom hol_REAL_LT_LE : 
+  ∀ (x y : ℝ), (x < y) = (x ≤ y ∧ ¬x = y)
+
+axiom hol_REAL_LT_REFL : 
+  ∀ (x : ℝ), ¬x < x
+
+axiom hol_REAL_LTE_ADD : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) < x ∧ ↑(0 : ℕ) ≤ y → ↑(0 : ℕ) < x + y
+
+axiom hol_REAL_LET_ADD : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) ≤ x ∧ ↑(0 : ℕ) < y → ↑(0 : ℕ) < x + y
+
+axiom hol_REAL_LT_ADD : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) < x ∧ ↑(0 : ℕ) < y → ↑(0 : ℕ) < x + y
+
+axiom hol_REAL_ENTIRE : 
+  ∀ (x y : ℝ), (x * y = ↑(0 : ℕ)) = (x = ↑(0 : ℕ) ∨ y = ↑(0 : ℕ))
+
+axiom hol_REAL_LE_NEGTOTAL : 
+  ∀ (x : ℝ), ↑(0 : ℕ) ≤ x ∨ ↑(0 : ℕ) ≤ -x
+
+axiom hol_REAL_LE_SQUARE : 
+  ∀ (x : ℝ), ↑(0 : ℕ) ≤ x * x
+
+axiom hol_REAL_MUL_RID : 
+  ∀ (x : ℝ), x * ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = x
+
+axiom hol_REAL_POW_2 : 
+  ∀ (x : ℝ), x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = x * x
+
+axiom hol_REAL_POLY_CLAUSES : 
+  (∀ (x y z : ℝ), x + (y + z) = x + y + z) ∧
+    (∀ (x y : ℝ), x + y = y + x) ∧
+      (∀ (x : ℝ), ↑(0 : ℕ) + x = x) ∧
+        (∀ (x y z : ℝ), x * (y * z) = x * y * z) ∧
+          (∀ (x y : ℝ), x * y = y * x) ∧
+            (∀ (x : ℝ), ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) * x = x) ∧
+              (∀ (x : ℝ), ↑(0 : ℕ) * x = ↑(0 : ℕ)) ∧
+                (∀ (x y z : ℝ), x * (y + z) = x * y + x * z) ∧
+                  (∀ (x : ℝ), x ^ (0 : ℕ) = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ∧
+                    ∀ (x : ℝ) (n : ℕ), x ^ (n + (1 : ℕ)) = x * x ^ n
+
+axiom hol_REAL_POLY_NEG_CLAUSES : 
+  (∀ (x : ℝ), -x = -↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) * x) ∧ ∀ (x y : ℝ), x - y = x + -↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) * y
+
+axiom hol_REAL_POS : 
+  ∀ (n : ℕ), (↑(0 : ℕ) : ℝ) ≤ (↑n : ℝ)
+
+axiom hol_REAL_LT_NZ : 
+  ∀ (n : ℕ), (¬(↑n : ℝ) = (↑(0 : ℕ) : ℝ)) = ((↑(0 : ℕ) : ℝ) < (↑n : ℝ))
+
+axiom hol_REAL_POS_LT : 
+  ∀ (n : ℕ), (↑(0 : ℕ) : ℝ) < (↑(n + (1 : ℕ)) : ℝ)
+
+axiom hol_REAL_OF_NUM_LT : 
+  ∀ (m n : ℕ), ((↑m : ℝ) < (↑n : ℝ)) = (m < n)
+
+axiom hol_REAL_OF_NUM_GE : 
+  ∀ (m n : ℕ), ((↑m : ℝ) ≥ (↑n : ℝ)) = (m ≥ n)
+
+axiom hol_REAL_OF_NUM_GT : 
+  ∀ (m n : ℕ), ((↑m : ℝ) > (↑n : ℝ)) = (m > n)
+
+axiom hol_REAL_OF_NUM_MAX : 
+  ∀ (m n : ℕ), max (↑m : ℝ) (↑n : ℝ) = (↑(max m n) : ℝ)
+
+axiom hol_REAL_OF_NUM_MIN : 
+  ∀ (m n : ℕ), min (↑m : ℝ) (↑n : ℝ) = (↑(min m n) : ℝ)
+
+axiom hol_REAL_OF_NUM_SUC : 
+  ∀ (n : ℕ), (↑n : ℝ) + (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) : ℝ) = (↑(n + (1 : ℕ)) : ℝ)
+
+axiom hol_REAL_OF_NUM_SUB : 
+  ∀ (m n : ℕ), m ≤ n → (↑n : ℝ) - (↑m : ℝ) = (↑(n - m) : ℝ)
+
+axiom hol_REAL_OF_NUM_SUB_CASES : 
+  ∀ (m n : ℕ), (↑m : ℝ) - (↑n : ℝ) = if n ≤ m then (↑(m - n) : ℝ) else -(↑(n - m) : ℝ)
+
+axiom hol_REAL_OF_NUM_CLAUSES : 
+  (∀ (m n : ℕ), ((↑m : ℝ) = (↑n : ℝ)) = (m = n)) ∧
+    (∀ (m n : ℕ), ((↑m : ℝ) ≥ (↑n : ℝ)) = (m ≥ n)) ∧
+      (∀ (m n : ℕ), ((↑m : ℝ) > (↑n : ℝ)) = (m > n)) ∧
+        (∀ (m n : ℕ), ((↑m : ℝ) ≤ (↑n : ℝ)) = (m ≤ n)) ∧
+          (∀ (m n : ℕ), ((↑m : ℝ) < (↑n : ℝ)) = (m < n)) ∧
+            (∀ (m n : ℕ), max (↑m : ℝ) (↑n : ℝ) = (↑(max m n) : ℝ)) ∧
+              (∀ (m n : ℕ), min (↑m : ℝ) (↑n : ℝ) = (↑(min m n) : ℝ)) ∧
+                (∀ (m n : ℕ), (↑m : ℝ) + (↑n : ℝ) = (↑(m + n) : ℝ)) ∧
+                  (∀ (m n : ℕ), (↑m : ℝ) * (↑n : ℝ) = (↑(m * n) : ℝ)) ∧ ∀ (x n : ℕ), (↑x : ℝ) ^ n = (↑(x ^ n) : ℝ)
+
+axiom hol_REAL_MUL_AC : 
+  ∀ (n m p : ℝ), m * n = n * m ∧ m * n * p = m * (n * p) ∧ m * (n * p) = n * (m * p)
+
+axiom hol_REAL_ADD_RDISTRIB : 
+  ∀ (x y z : ℝ), (x + y) * z = x * z + y * z
+
+axiom hol_REAL_LT_LADD_IMP : 
+  ∀ (x y z : ℝ), y < z → x + y < x + z
+
+axiom hol_REAL_LT_MUL : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) < x ∧ ↑(0 : ℕ) < y → ↑(0 : ℕ) < x * y
+
+axiom hol_REAL_EQ_ADD_LCANCEL_0 : 
+  ∀ (x y : ℝ), (x + y = x) = (y = ↑(0 : ℕ))
+
+axiom hol_REAL_EQ_ADD_RCANCEL_0 : 
+  ∀ (x y : ℝ), (x + y = y) = (x = ↑(0 : ℕ))
+
+axiom hol_REAL_LNEG_UNIQ : 
+  ∀ (x y : ℝ), (x + y = ↑(0 : ℕ)) = (x = -y)
+
+axiom hol_REAL_RNEG_UNIQ : 
+  ∀ (x y : ℝ), (x + y = ↑(0 : ℕ)) = (y = -x)
+
+axiom hol_REAL_NEG_LMUL : 
+  ∀ (x y : ℝ), -(x * y) = -x * y
+
+axiom hol_REAL_NEG_RMUL : 
+  ∀ (x y : ℝ), -(x * y) = x * -y
+
+axiom hol_REAL_NEG_MUL2 : 
+  ∀ (x y : ℝ), -x * -y = x * y
+
+axiom hol_REAL_LT_LADD : 
+  ∀ (x y z : ℝ), (x + y < x + z) = (y < z)
+
+axiom hol_REAL_LT_RADD : 
+  ∀ (x y z : ℝ), (x + z < y + z) = (x < y)
+
+axiom hol_REAL_LT_ANTISYM : 
+  ∀ (x y : ℝ), ¬(x < y ∧ y < x)
+
+axiom hol_REAL_LT_GT : 
+  ∀ (x y : ℝ), x < y → ¬y < x
+
+axiom hol_REAL_NOT_EQ : 
+  ∀ (x y : ℝ), (¬x = y) = (x < y ∨ y < x)
+
+axiom hol_REAL_NOT_LE : 
+  ∀ (x y : ℝ), (¬x ≤ y) = (y < x)
+
+axiom hol_REAL_LET_ANTISYM : 
+  ∀ (x y : ℝ), ¬(x ≤ y ∧ y < x)
+
+axiom hol_REAL_NEG_LT0 : 
+  ∀ (x : ℝ), (-x < ↑(0 : ℕ)) = (↑(0 : ℕ) < x)
+
+axiom hol_REAL_NEG_GT0 : 
+  ∀ (x : ℝ), (↑(0 : ℕ) < -x) = (x < ↑(0 : ℕ))
+
+axiom hol_REAL_NEG_LE0 : 
+  ∀ (x : ℝ), (-x ≤ ↑(0 : ℕ)) = (↑(0 : ℕ) ≤ x)
+
+axiom hol_REAL_NEG_GE0 : 
+  ∀ (x : ℝ), (↑(0 : ℕ) ≤ -x) = (x ≤ ↑(0 : ℕ))
+
+axiom hol_REAL_LT_TOTAL : 
+  ∀ (x y : ℝ), x = y ∨ x < y ∨ y < x
+
+axiom hol_REAL_LT_NEGTOTAL : 
+  ∀ (x : ℝ), x = ↑(0 : ℕ) ∨ ↑(0 : ℕ) < x ∨ ↑(0 : ℕ) < -x
+
+axiom hol_REAL_LE_01 : 
+  (↑(0 : ℕ) : ℝ) ≤ (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) : ℝ)
+
+axiom hol_REAL_LT_01 : 
+  (↑(0 : ℕ) : ℝ) < (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) : ℝ)
+
+axiom hol_REAL_LE_LADD : 
+  ∀ (x y z : ℝ), (x + y ≤ x + z) = (y ≤ z)
+
+axiom hol_REAL_LE_RADD : 
+  ∀ (x y z : ℝ), (x + z ≤ y + z) = (x ≤ y)
+
+axiom hol_REAL_LT_ADD2 : 
+  ∀ (w x y z : ℝ), w < x ∧ y < z → w + y < x + z
+
+axiom hol_REAL_LE_ADD2 : 
+  ∀ (w x y z : ℝ), w ≤ x ∧ y ≤ z → w + y ≤ x + z
+
+axiom hol_REAL_LT_LNEG : 
+  ∀ (x y : ℝ), (-x < y) = (↑(0 : ℕ) < x + y)
+
+axiom hol_REAL_LT_RNEG : 
+  ∀ (x y : ℝ), (x < -y) = (x + y < ↑(0 : ℕ))
+
+axiom hol_REAL_LT_ADDNEG : 
+  ∀ (x y z : ℝ), (y < x + -z) = (y + z < x)
+
+axiom hol_REAL_LT_ADDNEG2 : 
+  ∀ (x y z : ℝ), (x + -y < z) = (x < z + y)
+
+axiom hol_REAL_LT_ADD1 : 
+  ∀ (x y : ℝ), x ≤ y → x < y + ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_REAL_SUB_ADD : 
+  ∀ (x y : ℝ), x - y + y = x
+
+axiom hol_REAL_SUB_ADD2 : 
+  ∀ (x y : ℝ), y + (x - y) = x
+
+axiom hol_REAL_SUB_REFL : 
+  ∀ (x : ℝ), x - x = ↑(0 : ℕ)
+
+axiom hol_REAL_LE_DOUBLE : 
+  ∀ (x : ℝ), (↑(0 : ℕ) ≤ x + x) = (↑(0 : ℕ) ≤ x)
+
+axiom hol_REAL_LE_NEGL : 
+  ∀ (x : ℝ), (-x ≤ x) = (↑(0 : ℕ) ≤ x)
+
+axiom hol_REAL_LE_NEGR : 
+  ∀ (x : ℝ), (x ≤ -x) = (x ≤ ↑(0 : ℕ))
+
+axiom hol_REAL_NEG_EQ_0 : 
+  ∀ (x : ℝ), (-x = ↑(0 : ℕ)) = (x = ↑(0 : ℕ))
+
+axiom hol_REAL_ADD_SUB : 
+  ∀ (x y : ℝ), x + y - x = y
+
+axiom hol_REAL_NEG_EQ : 
+  ∀ (x y : ℝ), (-x = y) = (x = -y)
+
+axiom hol_REAL_NEG_MINUS1 : 
+  ∀ (x : ℝ), -x = -↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) * x
+
+axiom hol_REAL_LT_IMP_NE : 
+  ∀ (x y : ℝ), x < y → ¬x = y
+
+axiom hol_REAL_LE_ADDR : 
+  ∀ (x y : ℝ), (x ≤ x + y) = (↑(0 : ℕ) ≤ y)
+
+axiom hol_REAL_LE_ADDL : 
+  ∀ (x y : ℝ), (y ≤ x + y) = (↑(0 : ℕ) ≤ x)
+
+axiom hol_REAL_LT_ADDR : 
+  ∀ (x y : ℝ), (x < x + y) = (↑(0 : ℕ) < y)
+
+axiom hol_REAL_LT_ADDL : 
+  ∀ (x y : ℝ), (y < x + y) = (↑(0 : ℕ) < x)
+
+axiom hol_REAL_SUB_SUB : 
+  ∀ (x y : ℝ), x - y - x = -y
+
+axiom hol_REAL_LT_ADD_SUB : 
+  ∀ (x y z : ℝ), (x + y < z) = (x < z - y)
+
+axiom hol_REAL_LT_SUB_RADD : 
+  ∀ (x y z : ℝ), (x - y < z) = (x < z + y)
+
+axiom hol_REAL_LT_SUB_LADD : 
+  ∀ (x y z : ℝ), (x < y - z) = (x + z < y)
+
+axiom hol_REAL_LE_SUB_LADD : 
+  ∀ (x y z : ℝ), (x ≤ y - z) = (x + z ≤ y)
+
+axiom hol_REAL_LE_SUB_RADD : 
+  ∀ (x y z : ℝ), (x - y ≤ z) = (x ≤ z + y)
+
+axiom hol_REAL_ADD2_SUB2 : 
+  ∀ (a b c d : ℝ), a + b - (c + d) = a - c + (b - d)
+
+axiom hol_REAL_SUB_LZERO : 
+  ∀ (x : ℝ), ↑(0 : ℕ) - x = -x
+
+axiom hol_REAL_SUB_RZERO : 
+  ∀ (x : ℝ), x - ↑(0 : ℕ) = x
+
+axiom hol_REAL_LET_ADD2 : 
+  ∀ (w x y z : ℝ), w ≤ x ∧ y < z → w + y < x + z
+
+axiom hol_REAL_LTE_ADD2 : 
+  ∀ (w x y z : ℝ), w < x ∧ y ≤ z → w + y < x + z
+
+axiom hol_REAL_SUB_LNEG : 
+  ∀ (x y : ℝ), -x - y = -(x + y)
+
+axiom hol_REAL_SUB_RNEG : 
+  ∀ (x y : ℝ), x - -y = x + y
+
+axiom hol_REAL_SUB_NEG2 : 
+  ∀ (x y : ℝ), -x - -y = y - x
+
+axiom hol_REAL_SUB_TRIANGLE : 
+  ∀ (a b c : ℝ), a - b + (b - c) = a - c
+
+axiom hol_REAL_EQ_SUB_LADD : 
+  ∀ (x y z : ℝ), (x = y - z) = (x + z = y)
+
+axiom hol_REAL_EQ_SUB_RADD : 
+  ∀ (x y z : ℝ), (x - y = z) = (x = z + y)
+
+axiom hol_REAL_SUB_SUB2 : 
+  ∀ (x y : ℝ), x - (x - y) = y
+
+axiom hol_REAL_ADD_SUB2 : 
+  ∀ (x y : ℝ), x - (x + y) = -y
+
+axiom hol_REAL_EQ_IMP_LE : 
+  ∀ (x y : ℝ), x = y → x ≤ y
+
+axiom hol_REAL_LT_IMP_NZ : 
+  ∀ (x : ℝ), ↑(0 : ℕ) < x → ¬x = ↑(0 : ℕ)
+
+axiom hol_REAL_DIFFSQ : 
+  ∀ (x y : ℝ), (x + y) * (x - y) = x * x - y * y
+
+axiom hol_REAL_EQ_NEG2 : 
+  ∀ (x y : ℝ), (-x = -y) = (x = y)
+
+axiom hol_REAL_LT_NEG2 : 
+  ∀ (x y : ℝ), (-x < -y) = (y < x)
+
+axiom hol_REAL_SUB_LDISTRIB : 
+  ∀ (x y z : ℝ), x * (y - z) = x * y - x * z
+
+axiom hol_REAL_SUB_RDISTRIB : 
+  ∀ (x y z : ℝ), (x - y) * z = x * z - y * z
+
+axiom hol_REAL_ABS_ZERO : 
+  ∀ (x : ℝ), (|(x)| = ↑(0 : ℕ)) = (x = ↑(0 : ℕ))
+
+axiom hol_REAL_ABS_0 : 
+  |((↑(0 : ℕ) : ℝ))| = (↑(0 : ℕ) : ℝ)
+
+axiom hol_REAL_ABS_1 : 
+  |((↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) : ℝ))| = (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) : ℝ)
+
+axiom hol_REAL_ABS_TRIANGLE : 
+  ∀ (x y : ℝ), |(x + y)| ≤ |(x)| + |(y)|
+
+axiom hol_REAL_ABS_TRIANGLE_LE : 
+  ∀ (x y z : ℝ), |(x)| + |(y - x)| ≤ z → |(y)| ≤ z
+
+axiom hol_REAL_ABS_TRIANGLE_LT : 
+  ∀ (x y z : ℝ), |(x)| + |(y - x)| < z → |(y)| < z
+
+axiom hol_REAL_ABS_POS : 
+  ∀ (x : ℝ), ↑(0 : ℕ) ≤ |(x)|
+
+axiom hol_REAL_ABS_SUB : 
+  ∀ (x y : ℝ), |(x - y)| = |(y - x)|
+
+axiom hol_REAL_ABS_NZ : 
+  ∀ (x : ℝ), (¬x = ↑(0 : ℕ)) = (↑(0 : ℕ) < |(x)|)
+
+axiom hol_REAL_ABS_ABS : 
+  ∀ (x : ℝ), |(|(x)|)| = |(x)|
+
+axiom hol_REAL_ABS_LE : 
+  ∀ (x : ℝ), x ≤ |(x)|
+
+axiom hol_REAL_ABS_REFL : 
+  ∀ (x : ℝ), (|(x)| = x) = (↑(0 : ℕ) ≤ x)
+
+axiom hol_REAL_ABS_BETWEEN : 
+  ∀ (x y d : ℝ), (↑(0 : ℕ) < d ∧ x - d < y ∧ y < x + d) = (|(y - x)| < d)
+
+axiom hol_REAL_ABS_BOUND : 
+  ∀ (x y d : ℝ), |(x - y)| < d → y < x + d
+
+axiom hol_REAL_ABS_STILLNZ : 
+  ∀ (x y : ℝ), |(x - y)| < |(y)| → ¬x = ↑(0 : ℕ)
+
+axiom hol_REAL_ABS_CASES : 
+  ∀ (x : ℝ), x = ↑(0 : ℕ) ∨ ↑(0 : ℕ) < |(x)|
+
+axiom hol_REAL_ABS_BETWEEN1 : 
+  ∀ (x y z : ℝ), x < z ∧ |(y - x)| < z - x → y < z
+
+axiom hol_REAL_ABS_SIGN : 
+  ∀ (x y : ℝ), |(x - y)| < y → ↑(0 : ℕ) < x
+
+axiom hol_REAL_ABS_SIGN2 : 
+  ∀ (x y : ℝ), |(x - y)| < -y → x < ↑(0 : ℕ)
+
+axiom hol_REAL_ABS_CIRCLE : 
+  ∀ (x y h : ℝ), |(h)| < |(y)| - |(x)| → |(x + h)| < |(y)|
+
+axiom hol_REAL_SUB_ABS : 
+  ∀ (x y : ℝ), |(x)| - |(y)| ≤ |(x - y)|
+
+axiom hol_REAL_ABS_SUB_ABS : 
+  ∀ (x y : ℝ), |(|(x)| - |(y)|)| ≤ |(x - y)|
+
+axiom hol_REAL_ABS_BETWEEN2 : 
+  ∀ (x0 x y0 y : ℝ),
+    x0 < y0 ∧
+        ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * |(x - x0)| < y0 - x0 ∧
+          ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * |(y - y0)| < y0 - x0 →
+      x < y
+
+axiom hol_REAL_ABS_BOUNDS : 
+  ∀ (x k : ℝ), (|(x)| ≤ k) = (-k ≤ x ∧ x ≤ k)
+
+axiom hol_REAL_BOUNDS_LE : 
+  ∀ (x k : ℝ), (-k ≤ x ∧ x ≤ k) = (|(x)| ≤ k)
+
+axiom hol_REAL_BOUNDS_LT : 
+  ∀ (x k : ℝ), (-k < x ∧ x < k) = (|(x)| < k)
+
+axiom hol_REAL_MIN_MAX : 
+  ∀ (x y : ℝ), min x y = -max (-x) (-y)
+
+axiom hol_REAL_MAX_MIN : 
+  ∀ (x y : ℝ), max x y = -min (-x) (-y)
+
+axiom hol_REAL_MAX_MAX : 
+  ∀ (x y : ℝ), x ≤ max x y ∧ y ≤ max x y
+
+axiom hol_REAL_MIN_MIN : 
+  ∀ (x y : ℝ), min x y ≤ x ∧ min x y ≤ y
+
+axiom hol_REAL_MAX_SYM : 
+  ∀ (x y : ℝ), max x y = max y x
+
+axiom hol_REAL_MIN_SYM : 
+  ∀ (x y : ℝ), min x y = min y x
+
+axiom hol_REAL_LE_MAX : 
+  ∀ (x y z : ℝ), (z ≤ max x y) = (z ≤ x ∨ z ≤ y)
+
+axiom hol_REAL_LE_MIN : 
+  ∀ (x y z : ℝ), (z ≤ min x y) = (z ≤ x ∧ z ≤ y)
+
+axiom hol_REAL_LT_MAX : 
+  ∀ (x y z : ℝ), (z < max x y) = (z < x ∨ z < y)
+
+axiom hol_REAL_LT_MIN : 
+  ∀ (x y z : ℝ), (z < min x y) = (z < x ∧ z < y)
+
+axiom hol_REAL_MAX_LE : 
+  ∀ (x y z : ℝ), (max x y ≤ z) = (x ≤ z ∧ y ≤ z)
+
+axiom hol_REAL_MIN_LE : 
+  ∀ (x y z : ℝ), (min x y ≤ z) = (x ≤ z ∨ y ≤ z)
+
+axiom hol_REAL_MAX_LT : 
+  ∀ (x y z : ℝ), (max x y < z) = (x < z ∧ y < z)
+
+axiom hol_REAL_MIN_LT : 
+  ∀ (x y z : ℝ), (min x y < z) = (x < z ∨ y < z)
+
+axiom hol_REAL_MAX_ASSOC : 
+  ∀ (x y z : ℝ), max x (max y z) = max (max x y) z
+
+axiom hol_REAL_MIN_ASSOC : 
+  ∀ (x y z : ℝ), min x (min y z) = min (min x y) z
+
+axiom hol_REAL_MAX_ACI : 
+  ∀ (z x y : ℝ),
+    max x y = max y x ∧
+      max (max x y) z = max x (max y z) ∧ max x (max y z) = max y (max x z) ∧ max x x = x ∧ max x (max x y) = max x y
+
+axiom hol_REAL_MIN_ACI : 
+  ∀ (z x y : ℝ),
+    min x y = min y x ∧
+      min (min x y) z = min x (min y z) ∧ min x (min y z) = min y (min x z) ∧ min x x = x ∧ min x (min x y) = min x y
+
+axiom hol_REAL_ABS_MUL : 
+  ∀ (x y : ℝ), |(x * y)| = |(x)| * |(y)|
+
+axiom hol_REAL_POW_LE : 
+  ∀ (x : ℝ) (n : ℕ), ↑(0 : ℕ) ≤ x → ↑(0 : ℕ) ≤ x ^ n
+
+axiom hol_REAL_POW_LT : 
+  ∀ (x : ℝ) (n : ℕ), ↑(0 : ℕ) < x → ↑(0 : ℕ) < x ^ n
+
+axiom hol_REAL_ABS_POW : 
+  ∀ (x : ℝ) (n : ℕ), |(x ^ n)| = |(x)| ^ n
+
+axiom hol_REAL_LE_LMUL : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) ≤ x ∧ y ≤ z → x * y ≤ x * z
+
+axiom hol_REAL_LE_RMUL : 
+  ∀ (x y z : ℝ), x ≤ y ∧ ↑(0 : ℕ) ≤ z → x * z ≤ y * z
+
+axiom hol_REAL_LT_LMUL : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < x ∧ y < z → x * y < x * z
+
+axiom hol_REAL_LT_RMUL : 
+  ∀ (x y z : ℝ), x < y ∧ ↑(0 : ℕ) < z → x * z < y * z
+
+axiom hol_REAL_EQ_MUL_LCANCEL : 
+  ∀ (x y z : ℝ), (x * y = x * z) = (x = ↑(0 : ℕ) ∨ y = z)
+
+axiom hol_REAL_EQ_MUL_RCANCEL : 
+  ∀ (x y z : ℝ), (x * z = y * z) = (x = y ∨ z = ↑(0 : ℕ))
+
+axiom hol_REAL_MUL_LINV_UNIQ : 
+  ∀ (x y : ℝ), x * y = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → y⁻¹ = x
+
+axiom hol_REAL_MUL_RINV_UNIQ : 
+  ∀ (x y : ℝ), x * y = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → x⁻¹ = y
+
+axiom hol_REAL_INV_INV : 
+  ∀ (x : ℝ), x⁻¹⁻¹ = x
+
+axiom hol_REAL_EQ_INV2 : 
+  ∀ (x y : ℝ), (x⁻¹ = y⁻¹) = (x = y)
+
+axiom hol_REAL_INV_EQ_0 : 
+  ∀ (x : ℝ), (x⁻¹ = ↑(0 : ℕ)) = (x = ↑(0 : ℕ))
+
+axiom hol_REAL_LT_INV : 
+  ∀ (x : ℝ), ↑(0 : ℕ) < x → ↑(0 : ℕ) < x⁻¹
+
+axiom hol_REAL_LT_INV_EQ : 
+  ∀ (x : ℝ), (↑(0 : ℕ) < x⁻¹) = (↑(0 : ℕ) < x)
+
+axiom hol_REAL_INV_NEG : 
+  ∀ (x : ℝ), (-x)⁻¹ = -x⁻¹
+
+axiom hol_REAL_LE_INV_EQ : 
+  ∀ (x : ℝ), (↑(0 : ℕ) ≤ x⁻¹) = (↑(0 : ℕ) ≤ x)
+
+axiom hol_REAL_LE_INV : 
+  ∀ (x : ℝ), ↑(0 : ℕ) ≤ x → ↑(0 : ℕ) ≤ x⁻¹
+
+axiom hol_REAL_MUL_RINV : 
+  ∀ (x : ℝ), ¬x = ↑(0 : ℕ) → x * x⁻¹ = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_REAL_INV_1 : 
+  (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) : ℝ)⁻¹ = (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) : ℝ)
+
+axiom hol_REAL_INV_EQ_1 : 
+  ∀ (x : ℝ), (x⁻¹ = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = (x = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))
+
+axiom hol_REAL_DIV_1 : 
+  ∀ (x : ℝ), x / ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = x
+
+axiom hol_REAL_DIV_REFL : 
+  ∀ (x : ℝ), ¬x = ↑(0 : ℕ) → x / x = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_REAL_DIV_RMUL : 
+  ∀ (x y : ℝ), ¬y = ↑(0 : ℕ) → x / y * y = x
+
+axiom hol_REAL_DIV_LMUL : 
+  ∀ (x y : ℝ), ¬y = ↑(0 : ℕ) → y * (x / y) = x
+
+axiom hol_REAL_DIV_EQ_1 : 
+  ∀ (x y : ℝ), (x / y = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = (x = y ∧ ¬x = ↑(0 : ℕ) ∧ ¬y = ↑(0 : ℕ))
+
+axiom hol_REAL_ABS_INV : 
+  ∀ (x : ℝ), |(x⁻¹)| = |(x)|⁻¹
+
+axiom hol_REAL_ABS_DIV : 
+  ∀ (x y : ℝ), |(x / y)| = |(x)| / |(y)|
+
+axiom hol_REAL_INV_MUL : 
+  ∀ (x y : ℝ), (x * y)⁻¹ = x⁻¹ * y⁻¹
+
+axiom hol_REAL_INV_DIV : 
+  ∀ (x y : ℝ), (x / y)⁻¹ = y / x
+
+axiom hol_REAL_POW_MUL : 
+  ∀ (x y : ℝ) (n : ℕ), (x * y) ^ n = x ^ n * y ^ n
+
+axiom hol_REAL_POW_INV : 
+  ∀ (x : ℝ) (n : ℕ), x⁻¹ ^ n = (x ^ n)⁻¹
+
+axiom hol_REAL_INV_POW : 
+  ∀ (x : ℝ) (n : ℕ), (x ^ n)⁻¹ = x⁻¹ ^ n
+
+axiom hol_REAL_POW_DIV : 
+  ∀ (x y : ℝ) (n : ℕ), (x / y) ^ n = x ^ n / y ^ n
+
+axiom hol_REAL_DIV_EQ_0 : 
+  ∀ (x y : ℝ), (x / y = ↑(0 : ℕ)) = (x = ↑(0 : ℕ) ∨ y = ↑(0 : ℕ))
+
+axiom hol_REAL_POW_ADD : 
+  ∀ (x : ℝ) (m n : ℕ), x ^ (m + n) = x ^ m * x ^ n
+
+axiom hol_REAL_POW_NZ : 
+  ∀ (x : ℝ) (n : ℕ), ¬x = ↑(0 : ℕ) → ¬x ^ n = ↑(0 : ℕ)
+
+axiom hol_REAL_POW_SUB : 
+  ∀ (x : ℝ) (m n : ℕ), ¬x = ↑(0 : ℕ) ∧ m ≤ n → x ^ (n - m) = x ^ n / x ^ m
+
+axiom hol_REAL_LT_LCANCEL_IMP : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < x ∧ x * y < x * z → y < z
+
+axiom hol_REAL_LT_RCANCEL_IMP : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z ∧ x * z < y * z → x < y
+
+axiom hol_REAL_LE_LCANCEL_IMP : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < x ∧ x * y ≤ x * z → y ≤ z
+
+axiom hol_REAL_LE_RCANCEL_IMP : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z ∧ x * z ≤ y * z → x ≤ y
+
+axiom hol_REAL_LE_RMUL_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (x * z ≤ y * z) = (x ≤ y)
+
+axiom hol_REAL_LE_LMUL_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (z * x ≤ z * y) = (x ≤ y)
+
+axiom hol_REAL_LT_RMUL_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (x * z < y * z) = (x < y)
+
+axiom hol_REAL_LT_LMUL_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (z * x < z * y) = (x < y)
+
+axiom hol_REAL_LE_MUL_EQ : 
+  (∀ (x y : ℝ), ↑(0 : ℕ) < x → (↑(0 : ℕ) ≤ x * y) = (↑(0 : ℕ) ≤ y)) ∧
+    ∀ (x y : ℝ), ↑(0 : ℕ) < y → (↑(0 : ℕ) ≤ x * y) = (↑(0 : ℕ) ≤ x)
+
+axiom hol_REAL_LT_MUL_EQ : 
+  (∀ (x y : ℝ), ↑(0 : ℕ) < x → (↑(0 : ℕ) < x * y) = (↑(0 : ℕ) < y)) ∧
+    ∀ (x y : ℝ), ↑(0 : ℕ) < y → (↑(0 : ℕ) < x * y) = (↑(0 : ℕ) < x)
+
+axiom hol_REAL_MUL_POS_LT : 
+  ∀ (x y : ℝ), (↑(0 : ℕ) < x * y) = (↑(0 : ℕ) < x ∧ ↑(0 : ℕ) < y ∨ x < ↑(0 : ℕ) ∧ y < ↑(0 : ℕ))
+
+axiom hol_REAL_MUL_POS_LE : 
+  ∀ (x y : ℝ),
+    (↑(0 : ℕ) ≤ x * y) = (x = ↑(0 : ℕ) ∨ y = ↑(0 : ℕ) ∨ ↑(0 : ℕ) < x ∧ ↑(0 : ℕ) < y ∨ x < ↑(0 : ℕ) ∧ y < ↑(0 : ℕ))
+
+axiom hol_REAL_LE_RDIV_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (x ≤ y / z) = (x * z ≤ y)
+
+axiom hol_REAL_LE_LDIV_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (x / z ≤ y) = (x ≤ y * z)
+
+axiom hol_REAL_LT_RDIV_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (x < y / z) = (x * z < y)
+
+axiom hol_REAL_LT_LDIV_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (x / z < y) = (x < y * z)
+
+axiom hol_REAL_EQ_RDIV_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (x = y / z) = (x * z = y)
+
+axiom hol_REAL_EQ_LDIV_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (x / z = y) = (x = y * z)
+
+axiom hol_REAL_LT_DIV2_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (x / z < y / z) = (x < y)
+
+axiom hol_REAL_LE_DIV2_EQ : 
+  ∀ (x y z : ℝ), ↑(0 : ℕ) < z → (x / z ≤ y / z) = (x ≤ y)
+
+axiom hol_REAL_MUL_2 : 
+  ∀ (x : ℝ), ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * x = x + x
+
+axiom hol_REAL_POW_EQ_0 : 
+  ∀ (x : ℝ) (n : ℕ), (x ^ n = ↑(0 : ℕ)) = (x = ↑(0 : ℕ) ∧ ¬n = (0 : ℕ))
+
+axiom hol_REAL_LE_MUL2 : 
+  ∀ (w x y z : ℝ), ↑(0 : ℕ) ≤ w ∧ w ≤ x ∧ ↑(0 : ℕ) ≤ y ∧ y ≤ z → w * y ≤ x * z
+
+axiom hol_REAL_LT_MUL2 : 
+  ∀ (w x y z : ℝ), ↑(0 : ℕ) ≤ w ∧ w < x ∧ ↑(0 : ℕ) ≤ y ∧ y < z → w * y < x * z
+
+axiom hol_REAL_LT_SQUARE : 
+  ∀ (x : ℝ), (↑(0 : ℕ) < x * x) = ¬x = ↑(0 : ℕ)
+
+axiom hol_REAL_POW_1 : 
+  ∀ (x : ℝ), x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = x
+
+axiom hol_REAL_POW_ONE : 
+  ∀ (n : ℕ), (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) : ℝ) ^ n = (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) : ℝ)
+
+axiom hol_REAL_LT_INV2 : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) < x ∧ x < y → y⁻¹ < x⁻¹
+
+axiom hol_REAL_LE_INV2 : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) < x ∧ x ≤ y → y⁻¹ ≤ x⁻¹
+
+axiom hol_REAL_LT_LINV : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) < y ∧ y⁻¹ < x → x⁻¹ < y
+
+axiom hol_REAL_LT_RINV : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) < x ∧ x < y⁻¹ → y < x⁻¹
+
+axiom hol_REAL_LE_LINV : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) < y ∧ y⁻¹ ≤ x → x⁻¹ ≤ y
+
+axiom hol_REAL_LE_RINV : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) < x ∧ x ≤ y⁻¹ → y ≤ x⁻¹
+
+axiom hol_REAL_INV_LE_1 : 
+  ∀ (x : ℝ), ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ≤ x → x⁻¹ ≤ ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_REAL_INV_1_LE : 
+  ∀ (x : ℝ), ↑(0 : ℕ) < x ∧ x ≤ ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ≤ x⁻¹
+
+axiom hol_REAL_INV_LT_1 : 
+  ∀ (x : ℝ), ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) < x → x⁻¹ < ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_REAL_INV_1_LT : 
+  ∀ (x : ℝ), ↑(0 : ℕ) < x ∧ x < ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) < x⁻¹
+
+axiom hol_REAL_SUB_INV : 
+  ∀ (x y : ℝ), ¬x = ↑(0 : ℕ) ∧ ¬y = ↑(0 : ℕ) → x⁻¹ - y⁻¹ = (y - x) / (x * y)
+
+axiom hol_REAL_DOWN : 
+  ∀ (d : ℝ), ↑(0 : ℕ) < d → ∃ (e : ℝ), ↑(0 : ℕ) < e ∧ e < d
+
+axiom hol_REAL_DOWN2 : 
+  ∀ (d1 d2 : ℝ), ↑(0 : ℕ) < d1 ∧ ↑(0 : ℕ) < d2 → ∃ (e : ℝ), ↑(0 : ℕ) < e ∧ e < d1 ∧ e < d2
+
+axiom hol_REAL_POW_LE2 : 
+  ∀ (n : ℕ) (x y : ℝ), ↑(0 : ℕ) ≤ x ∧ x ≤ y → x ^ n ≤ y ^ n
+
+axiom hol_REAL_POW_LE_1 : 
+  ∀ (n : ℕ) (x : ℝ), ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ≤ x → ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ≤ x ^ n
+
+axiom hol_REAL_POW_1_LE : 
+  ∀ (n : ℕ) (x : ℝ), ↑(0 : ℕ) ≤ x ∧ x ≤ ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → x ^ n ≤ ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_REAL_POW_MONO : 
+  ∀ (m n : ℕ) (x : ℝ), ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ≤ x ∧ m ≤ n → x ^ m ≤ x ^ n
+
+axiom hol_REAL_POW_LT2 : 
+  ∀ (n : ℕ) (x y : ℝ), ¬n = (0 : ℕ) ∧ ↑(0 : ℕ) ≤ x ∧ x < y → x ^ n < y ^ n
+
+axiom hol_REAL_POW_LT_1 : 
+  ∀ (n : ℕ) (x : ℝ), ¬n = (0 : ℕ) ∧ ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) < x → ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) < x ^ n
+
+axiom hol_REAL_POW_1_LT : 
+  ∀ (n : ℕ) (x : ℝ),
+    ¬n = (0 : ℕ) ∧ ↑(0 : ℕ) ≤ x ∧ x < ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → x ^ n < ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_REAL_POW_MONO_LT : 
+  ∀ (m n : ℕ) (x : ℝ), ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) < x ∧ m < n → x ^ m < x ^ n
+
+axiom hol_REAL_POW_POW : 
+  ∀ (x : ℝ) (m n : ℕ), (x ^ m) ^ n = x ^ (m * n)
+
+axiom hol_REAL_EQ_RCANCEL_IMP : 
+  ∀ (x y z : ℝ), ¬z = ↑(0 : ℕ) ∧ x * z = y * z → x = y
+
+axiom hol_REAL_EQ_LCANCEL_IMP : 
+  ∀ (x y z : ℝ), ¬z = ↑(0 : ℕ) ∧ z * x = z * y → x = y
+
+axiom hol_REAL_LT_DIV : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) < x ∧ ↑(0 : ℕ) < y → ↑(0 : ℕ) < x / y
+
+axiom hol_REAL_LE_DIV : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) ≤ x ∧ ↑(0 : ℕ) ≤ y → ↑(0 : ℕ) ≤ x / y
+
+axiom hol_REAL_DIV_POW2 : 
+  ∀ (x : ℝ) (m n : ℕ), ¬x = ↑(0 : ℕ) → x ^ m / x ^ n = if n ≤ m then x ^ (m - n) else (x ^ (n - m))⁻¹
+
+axiom hol_REAL_DIV_POW2_ALT : 
+  ∀ (x : ℝ) (m n : ℕ), ¬x = ↑(0 : ℕ) → x ^ m / x ^ n = if n < m then x ^ (m - n) else (x ^ (n - m))⁻¹
+
+axiom hol_REAL_LT_POW2 : 
+  ∀ (n : ℕ), (↑(0 : ℕ) : ℝ) < (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) : ℝ) ^ n
+
+axiom hol_REAL_LE_POW2 : 
+  ∀ (n : ℕ),
+    (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) : ℝ) ≤ (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) : ℝ) ^ n
+
+axiom hol_REAL_POW2_ABS : 
+  ∀ (x : ℝ),
+    |(x)| ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) =
+      x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))
+
+axiom hol_REAL_LE_SQUARE_ABS : 
+  ∀ (x y : ℝ),
+    (|(x)| ≤ |(y)|) =
+      (x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ≤
+        y ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))))
+
+axiom hol_REAL_LT_SQUARE_ABS : 
+  ∀ (x y : ℝ),
+    (|(x)| < |(y)|) =
+      (x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) <
+        y ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))))
+
+axiom hol_REAL_EQ_SQUARE_ABS : 
+  ∀ (x y : ℝ),
+    (|(x)| = |(y)|) =
+      (x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) =
+        y ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))))
+
+axiom hol_REAL_LE_POW_2 : 
+  ∀ (x : ℝ), ↑(0 : ℕ) ≤ x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))
+
+axiom hol_REAL_LT_POW_2 : 
+  ∀ (x : ℝ), (↑(0 : ℕ) < x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))) = ¬x = ↑(0 : ℕ)
+
+axiom hol_REAL_SOS_EQ_0 : 
+  ∀ (x y : ℝ),
+    (x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) +
+          y ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) =
+        ↑(0 : ℕ)) =
+      (x = ↑(0 : ℕ) ∧ y = ↑(0 : ℕ))
+
+axiom hol_REAL_POW_ZERO : 
+  ∀ (n : ℕ), (↑(0 : ℕ) : ℝ) ^ n = if n = (0 : ℕ) then (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) : ℝ) else (↑(0 : ℕ) : ℝ)
+
+axiom hol_REAL_POW_MONO_INV : 
+  ∀ (m n : ℕ) (x : ℝ), ↑(0 : ℕ) ≤ x ∧ x ≤ ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ∧ n ≤ m → x ^ m ≤ x ^ n
+
+axiom hol_REAL_POW_LE2_REV : 
+  ∀ (n : ℕ) (x y : ℝ), ¬n = (0 : ℕ) ∧ ↑(0 : ℕ) ≤ y ∧ x ^ n ≤ y ^ n → x ≤ y
+
+axiom hol_REAL_POW_LT2_REV : 
+  ∀ (n : ℕ) (x y : ℝ), ↑(0 : ℕ) ≤ y ∧ x ^ n < y ^ n → x < y
+
+axiom hol_REAL_POW_EQ : 
+  ∀ (n : ℕ) (x y : ℝ), ¬n = (0 : ℕ) ∧ ↑(0 : ℕ) ≤ x ∧ ↑(0 : ℕ) ≤ y ∧ x ^ n = y ^ n → x = y
+
+axiom hol_REAL_POW_EQ_ABS : 
+  ∀ (n : ℕ) (x y : ℝ), ¬n = (0 : ℕ) ∧ x ^ n = y ^ n → |(x)| = |(y)|
+
+axiom hol_REAL_POW_EQ_1_IMP : 
+  ∀ (x : ℝ) (n : ℕ), ¬n = (0 : ℕ) ∧ x ^ n = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → |(x)| = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_REAL_POW_EQ_1 : 
+  ∀ (x : ℝ) (n : ℕ),
+    (x ^ n = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) =
+      (|(x)| = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ∧ (x < ↑(0 : ℕ) → Even n) ∨ n = (0 : ℕ))
+
+axiom hol_REAL_POW_LT2_ODD : 
+  ∀ (n : ℕ) (x y : ℝ), x < y ∧ Odd n → x ^ n < y ^ n
+
+axiom hol_REAL_POW_LE2_ODD : 
+  ∀ (n : ℕ) (x y : ℝ), x ≤ y ∧ Odd n → x ^ n ≤ y ^ n
+
+axiom hol_REAL_POW_LT2_ODD_EQ : 
+  ∀ (n : ℕ) (x y : ℝ), Odd n → (x ^ n < y ^ n) = (x < y)
+
+axiom hol_REAL_POW_LE2_ODD_EQ : 
+  ∀ (n : ℕ) (x y : ℝ), Odd n → (x ^ n ≤ y ^ n) = (x ≤ y)
+
+axiom hol_REAL_POW_EQ_ODD_EQ : 
+  ∀ (n : ℕ) (x y : ℝ), Odd n → (x ^ n = y ^ n) = (x = y)
+
+axiom hol_REAL_POW_EQ_ODD : 
+  ∀ (n : ℕ) (x y : ℝ), Odd n ∧ x ^ n = y ^ n → x = y
+
+axiom hol_REAL_POW_EQ_EQ : 
+  ∀ (n : ℕ) (x y : ℝ), (x ^ n = y ^ n) = if Even n then n = (0 : ℕ) ∨ |(x)| = |(y)| else x = y
+
+axiom hol_REAL_EVENPOW_ABS : 
+  ∀ (x : ℝ) (n : ℕ), Even n → |(x)| ^ n = x ^ n
+
+axiom hol_REAL_OF_NUM_MOD : 
+  ∀ (m n : ℕ), (↑(m % n) : ℝ) = (↑m : ℝ) - (↑(m / n) : ℝ) * (↑n : ℝ)
+
+axiom hol_REAL_OF_NUM_DIV : 
+  ∀ (m n : ℕ), (↑(m / n) : ℝ) = (↑m : ℝ) / (↑n : ℝ) - (↑(m % n) : ℝ) / (↑n : ℝ)
+
+axiom hol_REAL_CONVEX_BOUND2_LT : 
+  ∀ (b x y a u v : ℝ),
+    x < a ∧ y < b ∧ ↑(0 : ℕ) ≤ u ∧ ↑(0 : ℕ) ≤ v ∧ u + v = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → u * x + v * y < u * a + v * b
+
+axiom hol_REAL_CONVEX_BOUND2_LE : 
+  ∀ (b x y a u v : ℝ),
+    x ≤ a ∧ y ≤ b ∧ ↑(0 : ℕ) ≤ u ∧ ↑(0 : ℕ) ≤ v ∧ u + v = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → u * x + v * y ≤ u * a + v * b
+
+axiom hol_REAL_CONVEX_BOUND_LT : 
+  ∀ (x y a u v : ℝ),
+    x < a ∧ y < a ∧ ↑(0 : ℕ) ≤ u ∧ ↑(0 : ℕ) ≤ v ∧ u + v = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → u * x + v * y < a
+
+axiom hol_REAL_CONVEX_BOUND_LE : 
+  ∀ (x y a u v : ℝ),
+    x ≤ a ∧ y ≤ a ∧ ↑(0 : ℕ) ≤ u ∧ ↑(0 : ℕ) ≤ v ∧ u + v = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → u * x + v * y ≤ a
+
+axiom hol_REAL_CONVEX_BOUND_GT : 
+  ∀ (x y a u v : ℝ),
+    a < x ∧ a < y ∧ ↑(0 : ℕ) ≤ u ∧ ↑(0 : ℕ) ≤ v ∧ u + v = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → a < u * x + v * y
+
+axiom hol_REAL_CONVEX_BOUND_GE : 
+  ∀ (x y a u v : ℝ),
+    a ≤ x ∧ a ≤ y ∧ ↑(0 : ℕ) ≤ u ∧ ↑(0 : ℕ) ≤ v ∧ u + v = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → a ≤ u * x + v * y
+
+axiom hol_REAL_CONVEX_BOUNDS_LE : 
+  ∀ (x y a b u v : ℝ),
+    a ≤ x ∧ x ≤ b ∧ a ≤ y ∧ y ≤ b ∧ ↑(0 : ℕ) ≤ u ∧ ↑(0 : ℕ) ≤ v ∧ u + v = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) →
+      a ≤ u * x + v * y ∧ u * x + v * y ≤ b
+
+axiom hol_REAL_CONVEX_BOUNDS_LT : 
+  ∀ (x y a b u v : ℝ),
+    a < x ∧ x < b ∧ a < y ∧ y < b ∧ ↑(0 : ℕ) ≤ u ∧ ↑(0 : ℕ) ≤ v ∧ u + v = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) →
+      a < u * x + v * y ∧ u * x + v * y < b
+
+axiom hol_REAL_ARCH_SIMPLE : 
+  ∀ (x : ℝ), ∃ (n : ℕ), x ≤ ↑n
+
+axiom hol_REAL_ARCH_LT : 
+  ∀ (x : ℝ), ∃ (n : ℕ), x < ↑n
+
+axiom hol_REAL_ARCH : 
+  ∀ (x : ℝ), ↑(0 : ℕ) < x → ∀ (y : ℝ), ∃ (n : ℕ), y < ↑n * x
+
+axiom hol_REAL_ARCH_INV : 
+  ∀ (e : ℝ), ((↑(0 : ℕ) : ℝ) < e) = ∃ (n : ℕ), ¬n = (0 : ℕ) ∧ (↑(0 : ℕ) : ℝ) < (↑n : ℝ)⁻¹ ∧ (↑n : ℝ)⁻¹ < e
+
+axiom hol_REAL_POW_LBOUND : 
+  ∀ (x : ℝ) (n : ℕ), ↑(0 : ℕ) ≤ x → ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) + ↑n * x ≤ (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) + x) ^ n
+
+axiom hol_REAL_ARCH_POW : 
+  ∀ (x y : ℝ), ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) < x → ∃ (n : ℕ), y < x ^ n
+
+axiom hol_REAL_ARCH_POW2 : 
+  ∀ (x : ℝ), ∃ (n : ℕ), x < ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ^ n
+
+axiom hol_REAL_ARCH_POW_INV : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) < y ∧ x < ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) → ∃ (n : ℕ), x ^ n < y
+
+axiom hol_real_sgn : 
+  ∀ (x : ℝ),
+    x.sign =
+      if ↑(0 : ℕ) < x then ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+      else if x < ↑(0 : ℕ) then -↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) else ↑(0 : ℕ)
+
+axiom hol_REAL_SGN_0 : 
+  (↑(0 : ℕ) : ℝ).sign = (↑(0 : ℕ) : ℝ)
+
+axiom hol_REAL_SGN_NEG : 
+  ∀ (x : ℝ), (-x).sign = -x.sign
+
+axiom hol_REAL_SGN_ABS : 
+  ∀ (x : ℝ), x.sign * |(x)| = x
+
+axiom hol_REAL_SGN_ABS_ALT : 
+  ∀ (x : ℝ), x.sign * x = |(x)|
+
+axiom hol_REAL_EQ_SGN_ABS : 
+  ∀ (x y : ℝ), (x = y) = (x.sign = y.sign ∧ |(x)| = |(y)|)
+
+axiom hol_REAL_ABS_SGN : 
+  ∀ (x : ℝ), |(x.sign)| = |(x)|.sign
+
+axiom hol_REAL_SGN : 
+  ∀ (x : ℝ), x.sign = x / |(x)|
+
+axiom hol_REAL_SGN_MUL : 
+  ∀ (x y : ℝ), (x * y).sign = x.sign * y.sign
+
+axiom hol_REAL_SGN_INV : 
+  ∀ (x : ℝ), x⁻¹.sign = x.sign
+
+axiom hol_REAL_SGN_DIV : 
+  ∀ (x y : ℝ), (x / y).sign = x.sign / y.sign
+
+axiom hol_REAL_SGN_EQ : 
+  (∀ (x : ℝ), (x.sign = ↑(0 : ℕ)) = (x = ↑(0 : ℕ))) ∧
+    (∀ (x : ℝ), (x.sign = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = (x > ↑(0 : ℕ))) ∧
+      ∀ (x : ℝ), (x.sign = -↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = (x < ↑(0 : ℕ))
+
+axiom hol_REAL_SGN_CASES : 
+  ∀ (x : ℝ), x.sign = ↑(0 : ℕ) ∨ x.sign = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) ∨ x.sign = -↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_REAL_SGN_INEQS : 
+  (∀ (x : ℝ), (↑(0 : ℕ) ≤ x.sign) = (↑(0 : ℕ) ≤ x)) ∧
+    (∀ (x : ℝ), (↑(0 : ℕ) < x.sign) = (↑(0 : ℕ) < x)) ∧
+      (∀ (x : ℝ), (↑(0 : ℕ) ≥ x.sign) = (↑(0 : ℕ) ≥ x)) ∧
+        (∀ (x : ℝ), (↑(0 : ℕ) > x.sign) = (↑(0 : ℕ) > x)) ∧
+          (∀ (x : ℝ), (↑(0 : ℕ) = x.sign) = (↑(0 : ℕ) = x)) ∧
+            (∀ (x : ℝ), (x.sign ≤ ↑(0 : ℕ)) = (x ≤ ↑(0 : ℕ))) ∧
+              (∀ (x : ℝ), (x.sign < ↑(0 : ℕ)) = (x < ↑(0 : ℕ))) ∧
+                (∀ (x : ℝ), (x.sign ≥ ↑(0 : ℕ)) = (x ≥ ↑(0 : ℕ))) ∧
+                  (∀ (x : ℝ), (x.sign > ↑(0 : ℕ)) = (x > ↑(0 : ℕ))) ∧ ∀ (x : ℝ), (x.sign = ↑(0 : ℕ)) = (x = ↑(0 : ℕ))
+
+axiom hol_REAL_SGN_POW : 
+  ∀ (x : ℝ) (n : ℕ), (x ^ n).sign = x.sign ^ n
+
+axiom hol_REAL_SGN_POW_2 : 
+  ∀ (x : ℝ), (x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))).sign = |(x)|.sign
+
+axiom hol_REAL_SGN_REAL_SGN : 
+  ∀ (x : ℝ), x.sign.sign = x.sign
+
+axiom hol_REAL_INV_SGN : 
+  ∀ (x : ℝ), x.sign⁻¹ = x.sign
+
+axiom hol_REAL_SGN_EQ_INEQ : 
+  ∀ (x y : ℝ), (x.sign = y.sign) = (x = y ∨ |(x - y)| < max |(x)| |(y)|)
+
+axiom hol_REAL_SGNS_EQ : 
+  ∀ (x y : ℝ),
+    (x.sign = y.sign) =
+      ((x = ↑(0 : ℕ)) = (y = ↑(0 : ℕ)) ∧ (x > ↑(0 : ℕ)) = (y > ↑(0 : ℕ)) ∧ (x < ↑(0 : ℕ)) = (y < ↑(0 : ℕ)))
+
+axiom hol_REAL_SGNS_EQ_ALT : 
+  ∀ (x y : ℝ),
+    (x.sign = y.sign) = ((x = ↑(0 : ℕ) → y = ↑(0 : ℕ)) ∧ (x > ↑(0 : ℕ) → y > ↑(0 : ℕ)) ∧ (x < ↑(0 : ℕ) → y < ↑(0 : ℕ)))
+
+axiom hol_REAL_WLOG_LE : 
+  ∀ (P : ℝ → Set ℝ), ((∀ (x y : ℝ), P x y = P y x) ∧ ∀ (x y : ℝ), x ≤ y → P x y) → ∀ (x y : ℝ), P x y
+
+axiom hol_REAL_WLOG_LT : 
+  ∀ (P : ℝ → Set ℝ),
+    ((∀ (x : ℝ), P x x) ∧ (∀ (x y : ℝ), P x y = P y x) ∧ ∀ (x y : ℝ), x < y → P x y) → ∀ (x y : ℝ), P x y
+
+axiom hol_REAL_WLOG_LE_3 : 
+  ∀ (P : ℝ → ℝ → Set ℝ),
+    ((∀ (x y z : ℝ), P x y z → P y x z ∧ P x z y) ∧ ∀ (x y z : ℝ), x ≤ y ∧ y ≤ z → P x y z) → ∀ (x y z : ℝ), P x y z
+
+axiom hol_sqrt : 
+  ∀ (x : ℝ),
+    SQRT_HOL x =
+      Classical.epsilon fun (y : ℝ) ↦
+        y.sign = x.sign ∧ y ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = |(x)|
+
+axiom hol_SQRT_UNIQUE : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) ≤ y ∧ y ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = x → SQRT_HOL x = y
+
+axiom hol_POW_2_SQRT : 
+  ∀ (x : ℝ), ↑(0 : ℕ) ≤ x → SQRT_HOL (x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))) = x
+
+axiom hol_SQRT_0 : 
+  SQRT_HOL ↑(0 : ℕ) = ↑(0 : ℕ)
+
+axiom hol_SQRT_1 : 
+  SQRT_HOL ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)) = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))
+
+axiom hol_POW_2_SQRT_ABS : 
+  ∀ (x : ℝ), SQRT_HOL (x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))) = |(x)|
+
+axiom hol_SQRT_WORKS_GEN : 
+  ∀ (x : ℝ),
+    (SQRT_HOL x).sign = x.sign ∧ SQRT_HOL x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = |(x)|
+
+axiom hol_SQRT_UNIQUE_GEN : 
+  ∀ (x y : ℝ),
+    y.sign = x.sign ∧ y ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = |(x)| → SQRT_HOL x = y
+
+axiom hol_SQRT_NEG : 
+  ∀ (x : ℝ), SQRT_HOL (-x) = -SQRT_HOL x
+
+axiom hol_REAL_SGN_SQRT : 
+  ∀ (x : ℝ), (SQRT_HOL x).sign = x.sign
+
+axiom hol_SQRT_WORKS : 
+  ∀ (x : ℝ),
+    ↑(0 : ℕ) ≤ x →
+      ↑(0 : ℕ) ≤ SQRT_HOL x ∧ SQRT_HOL x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = x
+
+axiom hol_REAL_POS_EQ_SQUARE : 
+  ∀ (x : ℝ), (↑(0 : ℕ) ≤ x) = ∃ (y : ℝ), y ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = x
+
+axiom hol_SQRT_POS_LE : 
+  ∀ (x : ℝ), ↑(0 : ℕ) ≤ x → ↑(0 : ℕ) ≤ SQRT_HOL x
+
+axiom hol_SQRT_POW_2 : 
+  ∀ (x : ℝ), ↑(0 : ℕ) ≤ x → SQRT_HOL x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = x
+
+axiom hol_SQRT_POW2 : 
+  ∀ (x : ℝ), (SQRT_HOL x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = x) = (↑(0 : ℕ) ≤ x)
+
+axiom hol_SQRT_MUL : 
+  ∀ (x y : ℝ), SQRT_HOL (x * y) = SQRT_HOL x * SQRT_HOL y
+
+axiom hol_SQRT_INV : 
+  ∀ (x : ℝ), SQRT_HOL x⁻¹ = (SQRT_HOL x)⁻¹
+
+axiom hol_SQRT_DIV : 
+  ∀ (x y : ℝ), SQRT_HOL (x / y) = SQRT_HOL x / SQRT_HOL y
+
+axiom hol_SQRT_LT_0 : 
+  ∀ (x : ℝ), (↑(0 : ℕ) < SQRT_HOL x) = (↑(0 : ℕ) < x)
+
+axiom hol_SQRT_EQ_0 : 
+  ∀ (x : ℝ), (SQRT_HOL x = ↑(0 : ℕ)) = (x = ↑(0 : ℕ))
+
+axiom hol_SQRT_LE_0 : 
+  ∀ (x : ℝ), (↑(0 : ℕ) ≤ SQRT_HOL x) = (↑(0 : ℕ) ≤ x)
+
+axiom hol_REAL_ABS_SQRT : 
+  ∀ (x : ℝ), |(SQRT_HOL x)| = SQRT_HOL |(x)|
+
+axiom hol_SQRT_MONO_LT : 
+  ∀ (x y : ℝ), x < y → SQRT_HOL x < SQRT_HOL y
+
+axiom hol_SQRT_MONO_LE : 
+  ∀ (x y : ℝ), x ≤ y → SQRT_HOL x ≤ SQRT_HOL y
+
+axiom hol_SQRT_MONO_LT_EQ : 
+  ∀ (x y : ℝ), (SQRT_HOL x < SQRT_HOL y) = (x < y)
+
+axiom hol_SQRT_MONO_LE_EQ : 
+  ∀ (x y : ℝ), (SQRT_HOL x ≤ SQRT_HOL y) = (x ≤ y)
+
+axiom hol_SQRT_INJ : 
+  ∀ (x y : ℝ), (SQRT_HOL x = SQRT_HOL y) = (x = y)
+
+axiom hol_SQRT_EQ_1 : 
+  ∀ (x : ℝ), (SQRT_HOL x = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = (x = ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))
+
+axiom hol_SQRT_POS_LT : 
+  ∀ (x : ℝ), ↑(0 : ℕ) < x → ↑(0 : ℕ) < SQRT_HOL x
+
+axiom hol_REAL_LE_LSQRT : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) ≤ y ∧ x ≤ y ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) → SQRT_HOL x ≤ y
+
+axiom hol_REAL_LE_RSQRT : 
+  ∀ (x y : ℝ), x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ≤ y → x ≤ SQRT_HOL y
+
+axiom hol_REAL_LT_LSQRT : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) ≤ y ∧ x < y ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) → SQRT_HOL x < y
+
+axiom hol_REAL_LT_RSQRT : 
+  ∀ (x y : ℝ), x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) < y → x < SQRT_HOL y
+
+axiom hol_SQRT_EVEN_POW2 : 
+  ∀ (n : ℕ),
+    Even n →
+      SQRT_HOL (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ^ n) =
+        ↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ^
+          (n / ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))))
+
+axiom hol_REAL_DIV_SQRT : 
+  ∀ (x : ℝ), ↑(0 : ℕ) ≤ x → x / SQRT_HOL x = SQRT_HOL x
+
+axiom hol_REAL_RSQRT_LE : 
+  ∀ (x y : ℝ),
+    ↑(0 : ℕ) ≤ x ∧ ↑(0 : ℕ) ≤ y ∧ x ≤ SQRT_HOL y → x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) ≤ y
+
+axiom hol_REAL_LSQRT_LE : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) ≤ x ∧ SQRT_HOL x ≤ y → x ≤ y ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ)))
+
+axiom hol_REAL_SQRT_POW_2 : 
+  ∀ (x : ℝ), SQRT_HOL x ^ ((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) = |(x)|
+
+axiom hol_REAL_ABS_LE_SQRT_POS : 
+  ∀ (x y : ℝ), ↑(0 : ℕ) ≤ x ∧ ↑(0 : ℕ) ≤ y → |(SQRT_HOL x - SQRT_HOL y)| ≤ SQRT_HOL |(x - y)|
+
+axiom hol_REAL_ABS_LE_SQRT : 
+  ∀ (x y : ℝ),
+    |(SQRT_HOL x - SQRT_HOL y)| ≤ SQRT_HOL (↑((0 : ℕ) + (0 : ℕ) + (1 : ℕ) + ((0 : ℕ) + (0 : ℕ) + (1 : ℕ))) * |(x - y)|)

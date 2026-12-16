@@ -1,12 +1,12 @@
 -- Writing guidelines: https://leanprover-community.github.io/contribute/style.html
 -- Alignments of the HOL-Light types and functions defined after real numbers.
--- The previous ones are in HOLLight_to_Real/mapping.lean.
+-- The previous ones are in HOLLight_to_Real/alignment.lean.
 
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.RingTheory.EuclideanDomain
 import Mathlib.Data.Int.Lemmas
 import Mathlib.Algebra.Polynomial.Eval.Degree
-import HOLLight_to_Real.mapping
+import HOLLight_to_Real.alignment
 
 set_option linter.style.longLine false
 set_option linter.unusedVariables false
@@ -14,6 +14,10 @@ set_option linter.style.missingEnd false
 set_option relaxedAutoImplicit false
 set_option maxSynthPendingDepth 3
 set_option linter.style.nameCheck false
+
+namespace HOLLight.alignment
+
+open HOLLight_to_Real.alignment
 
 /-!
 # Integer alignments
@@ -1537,3 +1541,5 @@ theorem tailadmissible_def {A B P : Type _} [Nonempty A] [Nonempty B] [Nonempty 
 
 noncomputable def superadmissible {_138490 _138492 _138498 : Type _} [Nonempty _138490] [Nonempty _138492] [Nonempty _138498] : (_138490 -> _138490 -> Prop) -> ((_138490 -> _138492) -> _138498 -> Prop) -> (_138498 -> _138490) -> ((_138490 -> _138492) -> _138498 -> _138492) -> Prop := fun _103882 : _138490 -> _138490 -> Prop => fun _103883 : (_138490 -> _138492) -> _138498 -> Prop => fun _103884 : _138498 -> _138490 => fun _103885 : (_138490 -> _138492) -> _138498 -> _138492 => (@admissible _138490 _138492 _138490 Prop _138498 _ _ _ _ _ _103882 (fun f : _138490 -> _138492 => fun a : _138498 => True) _103884 _103883) -> @tailadmissible _138490 _138492 _138498 _ _ _ _103882 _103883 _103884 _103885
 theorem superadmissible_def {_138490 _138492 _138498 : Type _} [Nonempty _138490] [Nonempty _138492] [Nonempty _138498] : (@superadmissible _138490 _138492 _138498 _ _ _) = (fun _103882 : _138490 -> _138490 -> Prop => fun _103883 : (_138490 -> _138492) -> _138498 -> Prop => fun _103884 : _138498 -> _138490 => fun _103885 : (_138490 -> _138492) -> _138498 -> _138492 => (@admissible _138490 _138492 _138490 Prop _138498 _ _ _ _ _ _103882 (fun f : _138490 -> _138492 => fun a : _138498 => True) _103884 _103883) -> @tailadmissible _138490 _138492 _138498 _ _ _ _103882 _103883 _103884 _103885) := by apply Eq.refl (@superadmissible _138490 _138492 _138498 _ _ _)
+
+end HOLLight.alignment

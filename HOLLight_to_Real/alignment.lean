@@ -14,6 +14,8 @@ set_option relaxedAutoImplicit false
 set_option maxSynthPendingDepth 3
 set_option linter.style.nameCheck false
 
+namespace HOLLight_to_Real.alignment
+
 noncomputable def el {α : Type*} [h : Nonempty α] : α := Nonempty.some h
 
 instance {A B : Type*} [h : Nonempty B] : Nonempty (A -> B) :=
@@ -762,7 +764,7 @@ elab "part_tac_1" Q:term : tactic =>
     | Eq _ lhs rhs =>
       match_expr rhs with
       | Classical.epsilon _ _ P a S =>
-        partTacFinish `partial_align_1 1 goalMvar lhs a #[none, none, none, none, a, S, Q'] P
+        partTacFinish ``partial_align_1 1 goalMvar lhs a #[none, none, none, none, a, S, Q'] P
       | _ => throwError "Right hand side is not of the form ε P uv0 x"
     | _ => throwError "Goal is not an equality"
 
@@ -776,7 +778,7 @@ elab "part_tac_2" Q:term : tactic =>
       match_expr rhs with
       | Classical.epsilon _ _ P a x S =>
         let leadingArgs : Array (Option Lean.Expr) := #[none, none, none, none, none, a, x, S, Q']
-        partTacFinish `partial_align_2 2 goalMvar lhs a leadingArgs P
+        partTacFinish ``partial_align_2 2 goalMvar lhs a leadingArgs P
       | _ => throwError "Right hand side is not of the form ε P uv0 x y"
     | _ => throwError "Goal is not an equality"
 
@@ -791,7 +793,7 @@ elab "part_tac_3" Q:term : tactic =>
       | Classical.epsilon _ _ P a x y S =>
         let leadingArgs : Array (Option Lean.Expr) :=
           #[none, none, none, none, none, none, none, a, x, y, S, Q']
-        partTacFinish `partial_align_3 3 goalMvar lhs a leadingArgs P
+        partTacFinish ``partial_align_3 3 goalMvar lhs a leadingArgs P
       | _ => throwError "Right hand side is not of the form ε P uv0 x y z"
     | _ => throwError "Goal is not an equality"
 
@@ -944,14 +946,6 @@ initialize registerBuiltinAttribute {
     | `(attr| hol_readable $inst ) => elabHolReadable declName inst
     | _ => throwUnsupportedSyntax }
 
-/-- Command version of the attribute `hol_readable`, usable in this file. -/
-syntax (name := holReadableCmd)
-  "hol_readable " ident " using " term:max (" [" ident,* "]")? : command
-
-elab_rules : command
-  | `(hol_readable $thm using $inst) => Command.liftTermElabM do
-    let declName ← realizeGlobalConstNoOverloadWithInfo thm
-    elabHolReadable declName inst
 end HolReadable
 
 /-!
@@ -3650,7 +3644,7 @@ theorem real_lt_def :
       (fun x y : Real => ¬ (real_le y x)) := by
   funext x y
   unfold LT.lt
-  rw [_root_.real_le]
+  rw [HOLLight_to_Real.alignment.real_le]
   simp_all only [not_le, eq_iff_iff]
   rfl
 
@@ -3661,7 +3655,7 @@ theorem real_ge_def :
       (fun x y : Real => real_le y x) := by
   funext x y
   unfold GE.ge
-  rw [_root_.real_le]
+  rw [HOLLight_to_Real.alignment.real_le]
 
 def real_gt : ℝ → ℝ → Prop := @GT.gt ℝ _
 
@@ -3676,7 +3670,7 @@ theorem real_div_def :
       (fun x y : Real => real_mul x (real_inv y)) := by
   funext x y
   unfold Div.div
-  rw [_root_.real_mul, _root_.real_inv]
+  rw [HOLLight_to_Real.alignment.real_mul, HOLLight_to_Real.alignment.real_inv]
   rfl
 
 noncomputable def real_max : ℝ → ℝ → ℝ := @max ℝ _
@@ -3687,7 +3681,7 @@ theorem real_max_def :
         @COND Real _ (real_le x y) y x) := by
   funext x y
   unfold max
-  rw [_root_.real_le]
+  rw [HOLLight_to_Real.alignment.real_le]
   unfold COND
   split_ifs <;> grind
 
@@ -3699,7 +3693,7 @@ theorem real_min_def :
         @COND Real _ (real_le x y) x y) := by
   funext x y
   unfold min
-  rw [_root_.real_le]
+  rw [HOLLight_to_Real.alignment.real_le]
   unfold COND
   split_ifs <;> grind
 
@@ -3727,23 +3721,23 @@ def real_abs : Real → Real := abs
 theorem real_abs_def : abs = (fun _24160 : Real => @COND Real _ (real_le (real_of_num (NUMERAL Nat.zero)) _24160) _24160 (real_neg _24160)) := by
   funext x
   unfold abs
-  rw [_root_.real_le, _root_.real_of_num, _root_.real_neg]
+  rw [HOLLight_to_Real.alignment.real_le, HOLLight_to_Real.alignment.real_of_num, HOLLight_to_Real.alignment.real_neg]
   unfold COND
   split_ifs <;> simp_all only [NUMERAL, Nat.zero_eq, CharP.cast_eq_zero, neg_le_self_iff,
     sup_of_le_left] ; grind
 
 noncomputable def real_pow : Real → Nat → Real := @Pow.pow Real Nat _
 
-theorem real_pow_def : @Pow.pow Real Nat _ = (@Classical.epsilon ((prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat))))))) -> Real -> Nat -> Real) _ (fun real_pow' : (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat))))))) -> Real -> Nat -> Real => ∀ _24171 : prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat)))))), (∀ x : Real, (real_pow' _24171 x (NUMERAL Nat.zero)) = (_root_.real_of_num (NUMERAL (BIT1 Nat.zero)))) ∧ (∀ x : Real, ∀ n : Nat, (real_pow' _24171 x (Nat.succ n)) = (real_mul x (real_pow' _24171 x n)))) (@prod_mk Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat)))))) _ _ (NUMERAL (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 Nat.zero)))))))) (@prod_mk Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat))))) _ _ (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 Nat.zero)))))))) (@prod_mk Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat)))) _ _ (NUMERAL (BIT1 (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 Nat.zero)))))))) (@prod_mk Nat (prod Nat (prod Nat (prod Nat Nat))) _ _ (NUMERAL (BIT0 (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 Nat.zero)))))))) (@prod_mk Nat (prod Nat (prod Nat Nat)) _ _ (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 Nat.zero)))))))) (@prod_mk Nat (prod Nat Nat) _ _ (NUMERAL (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 Nat.zero)))))))) (@prod_mk Nat Nat _ _ (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 Nat.zero)))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 (BIT1 Nat.zero)))))))))))))))) := by
+theorem real_pow_def : @Pow.pow Real Nat _ = (@Classical.epsilon ((prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat))))))) -> Real -> Nat -> Real) _ (fun real_pow' : (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat))))))) -> Real -> Nat -> Real => ∀ _24171 : prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat)))))), (∀ x : Real, (real_pow' _24171 x (NUMERAL Nat.zero)) = (HOLLight_to_Real.alignment.real_of_num (NUMERAL (BIT1 Nat.zero)))) ∧ (∀ x : Real, ∀ n : Nat, (real_pow' _24171 x (Nat.succ n)) = (real_mul x (real_pow' _24171 x n)))) (@prod_mk Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat)))))) _ _ (NUMERAL (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 Nat.zero)))))))) (@prod_mk Nat (prod Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat))))) _ _ (NUMERAL (BIT1 (BIT0 (BIT1 (BIT0 (BIT0 (BIT1 (BIT1 Nat.zero)))))))) (@prod_mk Nat (prod Nat (prod Nat (prod Nat (prod Nat Nat)))) _ _ (NUMERAL (BIT1 (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 Nat.zero)))))))) (@prod_mk Nat (prod Nat (prod Nat (prod Nat Nat))) _ _ (NUMERAL (BIT0 (BIT0 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 Nat.zero)))))))) (@prod_mk Nat (prod Nat (prod Nat Nat)) _ _ (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 Nat.zero)))))))) (@prod_mk Nat (prod Nat Nat) _ _ (NUMERAL (BIT0 (BIT0 (BIT0 (BIT0 (BIT1 (BIT1 (BIT1 Nat.zero)))))))) (@prod_mk Nat Nat _ _ (NUMERAL (BIT1 (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 Nat.zero)))))))) (NUMERAL (BIT1 (BIT1 (BIT1 (BIT0 (BIT1 (BIT1 (BIT1 Nat.zero)))))))))))))))) := by
   epsilon_elim
   · intros r
     constructor
     · intro x
-      simp only [NUMERAL, Nat.zero_eq, _root_.real_of_num, BIT1, BIT0, add_zero,
+      simp only [NUMERAL, Nat.zero_eq, HOLLight_to_Real.alignment.real_of_num, BIT1, BIT0, add_zero,
         Nat.succ_eq_add_one, zero_add, Nat.cast_one]
       rfl
     · intro x n ;
-      simp[_root_.real_mul, Pow.pow, Mul.mul, pow_succ'] ; rfl
+      simp[HOLLight_to_Real.alignment.real_mul, Pow.pow, Mul.mul, pow_succ'] ; rfl
   · intros HOL_POW h h1
     funext r x n
     specialize h r
@@ -3757,8 +3751,8 @@ noncomputable def real_sgn : Real -> Real := Real.sign
 
 theorem real_sgn_def : Real.sign = (fun _26684 : Real => @COND Real _ (real_lt (real_of_num (NUMERAL Nat.zero)) _26684) (real_of_num (NUMERAL (BIT1 Nat.zero))) (@COND Real _ (real_lt _26684 (real_of_num (NUMERAL Nat.zero))) (real_neg (real_of_num (NUMERAL (BIT1 Nat.zero)))) (real_of_num (NUMERAL Nat.zero)))) := by
   funext x
-  simp only [COND, _root_.real_lt, _root_.real_of_num, NUMERAL, Nat.zero_eq, CharP.cast_eq_zero,
-    BIT1, BIT0, add_zero, Nat.succ_eq_add_one, zero_add, Nat.cast_one, _root_.real_neg]
+  simp only [COND, HOLLight_to_Real.alignment.real_lt, HOLLight_to_Real.alignment.real_of_num, NUMERAL, Nat.zero_eq, CharP.cast_eq_zero,
+    BIT1, BIT0, add_zero, Nat.succ_eq_add_one, zero_add, Nat.cast_one, HOLLight_to_Real.alignment.real_neg]
   split_ifs
   · (expose_names; exact Real.sign_of_pos h)
   · (expose_names; exact Real.sign_of_neg h_1)
@@ -3870,7 +3864,7 @@ theorem real_SQRT_eq : real_SQRT = SQRT_HOL := by
     (hs2.trans (sqrt_hol_spec x).2.symm)
 
 theorem SQRT_def : SQRT_HOL = (fun _27235 : Real => @Classical.epsilon Real _ (fun y : Real => ((real_sgn y) = (real_sgn _27235)) ∧ ((real_pow y (NUMERAL (BIT0 (BIT1 Nat.zero)))) = (real_abs _27235)))) := by
-  simp only [_root_.real_sgn, _root_.real_pow, _root_.real_abs, NUMERAL, BIT0, BIT1]
+  simp only [HOLLight_to_Real.alignment.real_sgn, HOLLight_to_Real.alignment.real_pow, HOLLight_to_Real.alignment.real_abs, NUMERAL, BIT0, BIT1]
   funext s
   change SQRT_HOL s = Classical.epsilon (fun y : ℝ => Real.sign y = Real.sign s ∧ y ^ 2 = |s|)
   apply align_epsilon
@@ -3880,3 +3874,5 @@ theorem SQRT_def : SQRT_HOL = (fun _27235 : Real => @Classical.epsilon Real _ (f
       (((sqrt_hol_spec s).2).trans hx2.symm)
 
 end RealAlign
+
+end HOLLight_to_Real.alignment

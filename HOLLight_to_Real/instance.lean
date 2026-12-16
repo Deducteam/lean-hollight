@@ -1,17 +1,7 @@
-import HOLLight_to_Real.mapping
-import HOLLight_to_Real.terms
+import HOLLight_to_Real.alignment
 import HOLLight_to_Real.record
 
-/-!
-# `HOLTheory` inhabited by the alignments
-
-Every field of the record `HOLTheory` (see `record.lean`) is filled with the Lean/Mathlib
-term it is aligned to. When the alignment in `mapping.lean` is a definition whose body is
-plain Lean/Mathlib, the field is that body (or the corresponding notation), so the readable
-theorems `hol_<name>` read in Lean terms; HOL-specific constructions keep their name.
-The `_def` fields are the alignment theorems: if this file compiles, every alignment
-satisfies the HOL-Light definition.
--/
+open HOLLight_to_Real.alignment
 
 set_option linter.style.longLine false
 set_option linter.unusedVariables false
@@ -28,7 +18,7 @@ noncomputable instance HolTheoryInst : HOLTheory where
   TRANS := fun xy yz => Eq.trans xy yz
   SYM := fun xy => Eq.symm xy
   hexists_one := ExistsUnique
-  hnot := Not
+  hol_not := Not
   hfalse := False
   hor := Or
   hexists := Exists
@@ -65,8 +55,8 @@ noncomputable instance HolTheoryInst : HOLTheory where
   ne_nadd := inferInstance
   hreal := hreal
   ne_hreal := inferInstance
-  Real := ℝ
-  ne_Real := inferInstance
+  hol_real := ℝ
+  ne_hol_real := inferInstance
   htrue_def := True_def
   hand_def := and_def
   himpl_def := imp_def
@@ -74,7 +64,7 @@ noncomputable instance HolTheoryInst : HOLTheory where
   hexists_def := exists_def
   hor_def := or_def
   hfalse_def := false_def
-  hnot_def := not_def
+  hol_not_def := not_def
   hexists_one_def := EXISTSUNIQUE_def
   _FALSITY_ := False
   _FALSITY__def := _FALSITY__def
@@ -119,11 +109,11 @@ noncomputable instance HolTheoryInst : HOLTheory where
   SND := Prod.snd
   SND_def := SND_def
   CURRY := fun f a b => f (a, b)
-  CURRY_def := HOLLight_to_Real.terms.CURRY_def
+  CURRY_def := rfl
   UNCURRY := fun f p => f p.1 p.2
-  UNCURRY_def := HOLLight_to_Real.terms.UNCURRY_def
+  UNCURRY_def := rfl
   PASSOC := fun f p => f ((p.1, p.2.1), p.2.2)
-  PASSOC_def := HOLLight_to_Real.terms.PASSOC_def
+  PASSOC_def := rfl
   ONE_ONE := Function.Injective
   ONE_ONE_def := ONE_ONE_def
   ONTO := fun f => ∀ y, ∃ x, y = f x
@@ -178,8 +168,8 @@ noncomputable instance HolTheoryInst : HOLTheory where
   DIV_def := DIV_def
   MOD := (· % ·)
   MOD_def := MOD_def
-  minimal := HOLLight_to_Real.terms.minimal
-  minimal_def := HOLLight_to_Real.terms.minimal_def
+  minimal := fun P => Classical.epsilon (fun n : Nat => P n ∧ ∀ m : Nat, m < n → ¬ P m)
+  minimal_def := rfl
   WF := WellFounded
   WF_def := WF_def
   MEASURE := fun f x y => f x < f y
