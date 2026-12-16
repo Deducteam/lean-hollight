@@ -3,6 +3,7 @@ defaultTargets = ["HOLLight"]
 [[lean_lib]]
 name = "HOLLight"
 [leanOptions]
+linter.style.header = false
 pp.unicode.fun = true
 relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true

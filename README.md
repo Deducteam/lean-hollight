@@ -1,23 +1,54 @@
 HOL-Light libraries in Lean
 ---------------------------
 
-This [Lean](https://lean-lang.org/) library contains an automatic translation of the [HOL-Light](https://github.com/jrh13/hol-light) base library up to the definition of real numbers with the HOL-Light types and functions [mapped](https://github.com/Deducteam/lean-hollight/blob/main/Multivariate/mappings.lp) to the corresponding types and functions of the Lean [Mathlib](https://mathlib.org/) so that, for instance, a HOL-Light theorem on HOL-Light real numbers is translated to a Lean theorem on Lean real numbers. The provided theorems can therefore be readily used within other Lean developments. More types and functions need to be aligned though (see below how to contribute). The translation has been done using [hol2dk](https://github.com/Deducteam/hol2dk) to extract and translate HOL-Light proofs to Lambdapi files, and [lambdapi](https://github.com/Deducteam/lambdapi) to translate Lambdapi files to Lean files.
+This [Lean](https://lean-lang.org/) library contains an automatic translation of the [HOL-Light](https://github.com/jrh13/hol-light) standard library with the HOL-Light types and functions [aligned](https://github.com/Deducteam/lean-hollight/blob/main/HOLLight/alignment.lean) to the corresponding types and functions of the Lean [Mathlib](https://mathlib.org/) so that, for instance, a HOL-Light theorem on HOL-Light real numbers is translated to a Lean theorem on Lean real numbers. The provided theorems can therefore be readily used within other Lean developments. More types and functions need to be aligned though (see below how to contribute). The translation has been done using [hol2dk](https://github.com/Deducteam/hol2dk) to extract and translate HOL-Light proofs to Lambdapi files, and [lambdapi](https://github.com/Deducteam/lambdapi) to translate Lambdapi files to Lean files.
+
+It covers the whole HOL-Light base library (`hol.ml`), including real numbers, integers, sets, cardinals, iterated operations and vectors, and is made of the following files of the directory `HOLLight`:
+
+- `alignment.lean`: Lean definitions of the HOL-Light types and functions and proofs of their correctness (those defined up to real numbers are in the namespace `HOLLight_to_Real.alignment`, the others in the namespace `HOLLight.alignment`),
+
+- `theorems.lean`: translation of the HOL-Light theorems on the aligned types and functions (it only imports `alignment.lean`).
+
+The file `instance.lean` is only used to reproduce the proofs of the theorems (see below): it is the instance, given by the alignments, of the record `HOLTheory` whose fields are the HOL-Light types, functions, definitions and axioms. Lean accepts it only if every alignment satisfies the HOL-Light definition. The record is generated in the file `record.lean` by [gen_record.sh](https://github.com/Deducteam/lean-hollight/blob/main/gen_record.sh).
 
 **Reproducibility**
 
-The translated theorems are provided as axioms in order to have a fast import because the proofs currently extracted from HOL-Light are very big and not very informative for they are low level (the translation is done at the kernel level, not at the source level). If you are skeptical, you can however generate and check them again by using the script [reproduce](https://github.com/Deducteam/lean-hollight/blob/main/reproduce). If everything works well, the proofs will be in the directory `tmp/output`. Their verification by Lean takes about 30 minutes on an Intel Core i9-13950HX with 32 processors and 128 Gb RAM.
+The translated theorems are provided as axioms in order to have a fast import because the proofs currently extracted from HOL-Light are very big and not very informative for they are low level (the translation is done at the kernel level, not at the source level). You can however generate and check them again by running the script [reproduce](https://github.com/Deducteam/lean-hollight/blob/main/reproduce) in the root directory of the repository:
+
+```
+./reproduce HOLLight
+```
+
+The proofs are parametrized by the record `HOLTheory`. And appear in the directory `tmp/output-HOLLight`. The theorems are then instantiated with the alignments and printed in readable Lean, with their proofs, in the file `theorems_readable.lean` of the directory `tmp/lib-HOLLight/HOLLight`.
+
+The stages following the installation of the software take about 54 minutes on an Intel Core Ultra 9 285HX with 24 processors and 128 Gb RAM:
+
+| Stage | 9: dump the HOL-Light proofs | 10: configure the output directory | 11: translate the proofs to Lambdapi and Lean | 12-15: create the record and the library, export the readable theorems, compare files | 16: check the proofs with Lean |
+|---|---|---|---|---|---|
+| Time | 3 min | 16 s | 22 min | 52 s | 28 min |
+
+The record `HOLTheory`, needed for checking `instance.lean`, can be generated with the script [gen_record.sh](https://github.com/Deducteam/lean-hollight/blob/main/gen_record.sh) once `reproduce` has configured the output directory (stage 10):
+
+```
+cd tmp/output-HOLLight
+make hol_param.lp
+lambdapi export -o stt_lean --parametrized --encoding ../../encoding.lp --mapping ../../mapping.lp --renaming ../../renaming.lp --arities hol.tvs hol_param.lp > HOLLight/hol_param.lean
+../../gen_record.sh HOLLight/hol_param.lean ../../HOLLight/record.lean
+```
 
 **How to contribute?**
 
-You can easily contribute by proving the correctness of more mappings in Lean:
+You can easily contribute by proving the correctness of more alignments in Lean:
 
-- Look in [terms.lean](https://github.com/Deducteam/lean-hollight/blob/main/terms.lean) for the definition of a function symbol, say f, that you want to replace; note that it is followed by a lemma f_DEF stating what f is equal to.
+- Look in `record.lean` (generated by [reproduce](https://github.com/Deducteam/lean-hollight/blob/main/reproduce) in `tmp/lib-HOLLight/HOLLight`) for the field of a function symbol, say f, that you want to replace; note that it is followed by a field f_def stating what f is equal to.
 
-- Copy and paste in [mapping.lean](https://github.com/Deducteam/lean-hollight/blob/main/mapping.lean) the lemma f_DEF, and try to prove it if f is replaced by your own function. Helper tactics are provided in [mapping.lean](https://github.com/Deducteam/lean-hollight/blob/main/mapping.lean).
+- Copy and paste in [alignment.lean](https://github.com/Deducteam/lean-hollight/blob/main/HOLLight/alignment.lean), inside its namespace `HOLLight.alignment`, the statement of f_def, and try to prove it if f is replaced by your own function. Helper tactics are provided in its namespace `HOLLight_to_Real.alignment`.
+
+- Update the fields f and f_def in [instance.lean](https://github.com/Deducteam/lean-hollight/blob/main/HOLLight/instance.lean).
 
 - Create a [pull request](https://github.com/Deducteam/lean-hollight/pulls).
 
-You can also propose to change the mapping of some type in one of the mappings files. Every HOL-Light type `A` is axiomatized as being isomorphic to the subset of elements `x` of some already defined type `B` that satisfies some property `p:B->Prop`. `A` can always be mapped to the Lean type `{x:B|p(x)}` but it is possible to map it to a another type `A'` by defining two functions:
+You can also propose to change the alignment of some type in the alignment file. Every HOL-Light type `A` is axiomatized as being isomorphic to the subset of elements `x` of some already defined type `B` that satisfies some property `p:B->Prop`. `A` can always be mapped to the Lean type `{x:B|p(x)}` but it is possible to map it to a another type `A'` by defining two functions:
 
 - `mk:B->A'`
 
