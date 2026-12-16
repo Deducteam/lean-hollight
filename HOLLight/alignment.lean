@@ -11,15 +11,22 @@ import Mathlib.Algebra.Polynomial.Eval.Degree
 /-!
 # Alignments of the HOL-Light types and functions
 
-Lean definitions of the HOL-Light types and functions of the HOL-Light base
-library (`hol.ml`), and proofs that they satisfy their HOL-Light definitions:
+This file aligns the types and functions of the HOL-Light base library (`hol.ml`) with types and
+functions of Lean and Mathlib.
 
-* those defined up to real numbers are in the namespace
-  `HOLLight_to_Real.alignment`, which also provides the attribute
-  `hol_readable` and helper tactics;
-* the others are in the namespace `HOLLight.alignment`.
+It the order of the HOL-Light definitions:
 
-Writing guidelines: https://leanprover-community.github.io/contribute/style.html
+- logic: connectives, the choice operator `Classical.epsilon`, the conditional,
+  and the generic alignments of types defined as subtypes or quotients,
+  followed by the unit and product types.
+- meta: tactics used to prove alignments, and the attribute `hol_readable` that states the
+  translated theorems on the aligned types and functions;
+- natural numbers: the infinite type `ind`, `ℕ` and its arithmetic, parity, well-founded
+  relations, the encodings of pairs and sums of natural numbers, and the recursive types
+  (`recspace`) used to define characters, sums, options and lists;
+- real numbers: the HOL-Light construction (Eudoxus numbers) aligned with `ℝ` (Cauchy sequences)
+  along with its basic arithmetic operations.
+- integers, sets (including finite sets and real-valued sets), and vectors over finite index types.
 -/
 
 set_option linter.style.longLine false
