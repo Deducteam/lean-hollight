@@ -167,7 +167,7 @@ config_output_dir() {
     if test -f Makefile; then make clean-all; fi
     # every translated file requires the record ${root_path}_param
     hol2dk config $hollight_file $root_path ${root_path}_param --encoding ../../$encoding --mapping ../../$mapping --renaming ../../$renaming
-    echo leanprover/lean4:v$lean_version > lean-toolchain
+    printf %s leanprover/lean4:v$lean_version > lean-toolchain
     cat > lakefile.toml <<__EOF__
 name = "$root_path"
 defaultTargets = ["$root_path"]
